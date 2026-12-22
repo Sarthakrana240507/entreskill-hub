@@ -190,7 +190,11 @@ const updateStepProgress = asyncHandler(async (req, res) => {
     await recalculateUserRoadmap(tx, userRoadmapId);
     return tx.userRoadmap.findUnique({
       where: { id: userRoadmapId },
-      include: { stepProgress: { include: { roadmapStep: true } }, roadmap: { include: { businessIdea: true } } },
+      // Same shape as GET /roadmaps/progress/mine, so clients can replace their copy wholesale.
+      include: {
+        stepProgress: { include: { roadmapStep: true }, orderBy: { roadmapStep: { order: 'asc' } } },
+        roadmap: { include: { businessIdea: true, steps: { orderBy: { order: 'asc' } } } },
+      },
     });
   });
 

@@ -232,6 +232,19 @@ describe('Phase 1 — backend stabilization regressions', () => {
       expect(foreign.status).toBe(404);
     });
 
+    test('step update response carries the full roadmap (steps in order) so the UI can swap it in', async () => {
+      const res = await request(app)
+        .patch(`/api/v1/roadmaps/progress/${userRoadmapId}/steps/${steps[1].id}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ isComplete: false });
+      expect(res.status).toBe(200);
+      const ur = res.body.data.userRoadmap;
+      expect(ur.roadmap.steps.length).toBeGreaterThan(0);
+      expect(ur.roadmap.steps.map((s) => s.order)).toEqual([...ur.roadmap.steps.map((s) => s.order)].sort((x, y) => x - y));
+      expect(ur.roadmap.businessIdea).toBeDefined();
+      expect(ur.stepProgress.length).toBe(ur.roadmap.steps.length);
+    });
+
     test('B6: updating a step that is not part of the learner roadmap returns 404', async () => {
       const res = await request(app)
         .patch(`/api/v1/roadmaps/progress/${userRoadmapId}/steps/00000000-0000-4000-8000-000000000000`)

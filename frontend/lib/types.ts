@@ -77,6 +77,11 @@ export interface UserStepProgress {
   roadmapStep?: RoadmapStep;
 }
 
+export interface BookmarkEntry {
+  id: string;
+  businessIdea: BusinessIdea;
+}
+
 export interface UserRoadmap {
   id: string;
   status: RoadmapStatus;

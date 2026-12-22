@@ -1,5 +1,4 @@
-import Link from "next/link";
-import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import { Card, StampBadge } from "@/components/ui/Card";
 import { Compass, Map, Users, Scissors, ChefHat, Wrench, Laptop } from "lucide-react";
 
@@ -29,8 +28,8 @@ export default function HomePage() {
             and get matched business ideas, a step-by-step roadmap, and a mentor who&apos;s done it before.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <Link href="/register"><Button size="lg">Find My Business Idea</Button></Link>
-            <Link href="/mentors/apply"><Button size="lg" variant="outline">Become a Mentor</Button></Link>
+            <ButtonLink href="/register" size="lg">Find My Business Idea</ButtonLink>
+            <ButtonLink href="/mentors/apply" size="lg" variant="outline">Become a Mentor</ButtonLink>
           </div>
         </div>
       </section>
@@ -77,7 +76,7 @@ export default function HomePage() {
           <h2 className="font-display text-3xl font-semibold">Ready to open your ledger?</h2>
           <p className="mt-3 text-paper/80">Join for free. No credit card, no funding pitch — just a clear next step.</p>
           <div className="mt-8">
-            <Link href="/register"><Button size="lg">Create Your Free Account</Button></Link>
+            <ButtonLink href="/register" size="lg">Create Your Free Account</ButtonLink>
           </div>
         </div>
       </section>

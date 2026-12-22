@@ -1,8 +1,8 @@
 import React from "react";
 import clsx from "clsx";
 
-type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
-type ButtonSize = "sm" | "md" | "lg";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -24,6 +24,26 @@ const sizeStyles: Record<ButtonSize, string> = {
   lg: "px-7 py-3.5 text-base",
 };
 
+/** Shared class list so <Button> and <ButtonLink> are visually identical. */
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+}) {
+  return clsx(
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200",
+    "disabled:opacity-50 disabled:cursor-not-allowed",
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold focus-visible:ring-offset-2",
+    variantStyles[variant],
+    sizeStyles[size],
+    className
+  );
+}
+
 export default function Button({
   variant = "primary",
   size = "md",
@@ -35,13 +55,7 @@ export default function Button({
 }: ButtonProps) {
   return (
     <button
-      className={clsx(
-        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
-        variantStyles[variant],
-        sizeStyles[size],
-        className
-      )}
+      className={buttonClasses({ variant, size, className })}
       disabled={disabled || isLoading}
       {...props}
     >

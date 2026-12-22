@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import { useState } from "react";
 import { Menu, X, BookOpen } from "lucide-react";
 
@@ -52,9 +53,7 @@ export default function Header() {
               <Link href="/login" className="text-sm font-medium text-ink-soft hover:text-ink">
                 Log in
               </Link>
-              <Link href="/register">
-                <Button size="sm">Get Started</Button>
-              </Link>
+              <ButtonLink href="/register" size="sm">Get Started</ButtonLink>
             </>
           )}
           {!isLoading && user && (
@@ -62,6 +61,11 @@ export default function Header() {
               <Link href={dashboardHref} className="text-sm font-medium text-ink-soft hover:text-ink">
                 Dashboard
               </Link>
+              {user.role === "MENTOR" && (
+                <Link href="/dashboard" className="text-sm font-medium text-ink-soft hover:text-ink">
+                  My learning
+                </Link>
+              )}
               <Button size="sm" variant="outline" onClick={() => logout()}>
                 Log out
               </Button>
@@ -69,7 +73,7 @@ export default function Header() {
           )}
         </div>
 
-        <button className="md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-label="Toggle menu">
+        <button className="md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-label="Toggle menu" aria-expanded={mobileOpen}>
           {mobileOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
@@ -88,15 +92,18 @@ export default function Header() {
                 <Link href="/login" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
                   Log in
                 </Link>
-                <Link href="/register" onClick={() => setMobileOpen(false)}>
-                  <Button size="sm" className="w-full">Get Started</Button>
-                </Link>
+                <ButtonLink href="/register" size="sm" className="w-full" onClick={() => setMobileOpen(false)}>Get Started</ButtonLink>
               </>
             ) : (
               <>
                 <Link href={dashboardHref} className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
                   Dashboard
                 </Link>
+                {user.role === "MENTOR" && (
+                  <Link href="/dashboard" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
+                    My learning
+                  </Link>
+                )}
                 <Button size="sm" variant="outline" onClick={() => logout()}>
                   Log out
                 </Button>

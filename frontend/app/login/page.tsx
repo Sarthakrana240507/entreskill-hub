@@ -7,6 +7,9 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 
+// Demo credentials are a local-development convenience; hidden in production builds unless opted in.
+const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true";
+
 export default function LoginPage() {
   const { login } = useAuth();
   const [email, setEmail] = useState("");
@@ -45,11 +48,13 @@ export default function LoginPage() {
           <Link href="/register" className="font-medium text-marigold hover:underline">Create an account</Link>
         </p>
 
+        {SHOW_DEMO_ACCOUNTS && (
         <div className="mt-6 rounded-lg bg-paper-line/40 p-3 text-xs text-ink-soft">
           <p className="font-mono">Demo accounts (seeded):</p>
           <p>user@entreskillhub.com · mentor@entreskillhub.com · admin@entreskillhub.com</p>
           <p>Password: Password1</p>
         </div>
+        )}
       </Card>
     </div>
   );

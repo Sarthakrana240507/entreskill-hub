@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useCallback, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import IdeaCard from "@/components/ideas/IdeaCard";
@@ -12,7 +13,6 @@ import type { BusinessIdea } from "@/lib/types";
 function IdeasContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const [ideas, setIdeas] = useState<BusinessIdea[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -20,9 +20,19 @@ function IdeasContent() {
   const [category, setCategory] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const latestRequest = useRef(0);
   const [recommended, setRecommended] = useState(searchParams.get("recommended") === "true");
 
+  // Wait for the user to stop typing before querying.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const fetchIdeas = useCallback(async () => {
+    // Responses can arrive out of order; only the most recent request may update the page.
+    const requestId = ++latestRequest.current;
     setIsLoading(true);
     setError("");
     try {
@@ -30,16 +40,16 @@ function IdeasContent() {
       if (recommended && user) params.recommended = "true";
       if (category) params.category = category;
       if (difficulty) params.difficulty = difficulty;
-      if (search) params.search = search;
+      if (debouncedSearch) params.search = debouncedSearch;
 
       const { data } = await api.get("/ideas", { params });
-      setIdeas(data.data.ideas);
+      if (requestId === latestRequest.current) setIdeas(data.data.ideas);
     } catch (err) {
-      setError(apiErrorMessage(err, "Could not load business ideas."));
+      if (requestId === latestRequest.current) setError(apiErrorMessage(err, "Could not load business ideas."));
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [recommended, user, category, difficulty, search]);
+  }, [recommended, user, category, difficulty, debouncedSearch]);
 
   useEffect(() => {
     fetchIdeas();
@@ -59,10 +69,10 @@ function IdeasContent() {
 
         <div className="mb-8 flex flex-wrap items-end gap-3 rounded-card border border-paper-line bg-white p-4">
           <div className="min-w-[180px] flex-1">
-            <Input placeholder="Search ideas…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input aria-label="Search ideas" placeholder="Search ideas…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="min-w-[160px]">
-            <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <Select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All categories</option>
               <option value="Apparel">Apparel</option>
               <option value="Food">Food</option>
@@ -72,7 +82,7 @@ function IdeasContent() {
             </Select>
           </div>
           <div className="min-w-[160px]">
-            <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+            <Select aria-label="Difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
               <option value="">Any difficulty</option>
               <option value="BEGINNER">Beginner</option>
               <option value="INTERMEDIATE">Intermediate</option>
@@ -113,7 +123,7 @@ function IdeasContent() {
         {recommended && user && (
           <p className="mt-8 text-center text-xs text-ink-soft">
             Match scores combine skill overlap, stated interests, and feasibility (difficulty + budget fit).{" "}
-            <a href="/profile/setup" className="text-marigold hover:underline">Update your profile</a> to refine these.
+            <Link href="/profile/setup" className="text-marigold hover:underline">Update your profile</Link> to refine these.
           </p>
         )}
       </div>

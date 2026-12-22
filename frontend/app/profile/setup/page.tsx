@@ -37,9 +37,28 @@ export default function ProfileSetupPage() {
   useEffect(() => {
     async function loadCatalog() {
       try {
-        const [skillsRes, interestsRes] = await Promise.all([api.get("/profile/skills"), api.get("/profile/interests")]);
+        const [skillsRes, interestsRes, profileRes] = await Promise.all([
+          api.get("/profile/skills"),
+          api.get("/profile/interests"),
+          api.get("/profile/me"),
+        ]);
         setSkills(skillsRes.data.data.skills);
         setInterests(interestsRes.data.data.interests);
+
+        // Returning users edit their existing profile instead of starting from a blank form
+        // (saving a blank form would silently wipe their skills and interests).
+        const existing = profileRes.data.data.profile;
+        if (existing) {
+          setExperienceLevel(existing.experienceLevel);
+          setAvailableHours(existing.availableHours);
+          setBudgetRange(existing.budgetRange);
+          setLocation(existing.location ?? "");
+          setBio(existing.bio ?? "");
+          setSelectedSkills(
+            Object.fromEntries((existing.skills ?? []).map((s: { skillId: string; proficiency: number }) => [s.skillId, s.proficiency]))
+          );
+          setSelectedInterests(new Set((existing.interests ?? []).map((i: { interestId: string }) => i.interestId)));
+        }
       } catch (err) {
         setError(apiErrorMessage(err, "Could not load the skill catalogue."));
       } finally {

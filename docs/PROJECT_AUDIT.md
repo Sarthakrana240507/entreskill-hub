@@ -227,6 +227,33 @@ Verification: lint clean · 107/107 tests (48 prior + 59 new, incl. a 20-endpoin
 
 ---
 
+## 5c. Phase 3 status — Frontend repair (completed)
+
+Verified in a **real headless Chrome** against a production build (`next build` + `next start`) talking to the real API and the local test DB: 50/50 browser checks pass, with no console/page errors beyond the intentional 404 page.
+
+| Finding | Status | What was done |
+|---|---|---|
+| F1 silent logout after 15 min | ✅ Fixed | `AuthContext` now attempts a session restore whenever *either* cookie exists; `/auth/me` is no longer excluded from token refresh; the request interceptor renews an expired access cookie before sending. Browser-verified: deleting the access cookie and reloading keeps the user signed in. |
+| F2 hung request queue | ✅ Fixed | Single shared refresh promise: concurrent 401s trigger exactly one `/auth/refresh` (browser-verified), and a failed refresh rejects every waiter, clears cookies and signals `AuthContext` (no hard reload, no hung spinners). |
+| F3 token storage | ⚠ Partly | Cookies now get `Secure` on HTTPS and an explicit path; centralised in `lib/session.ts`. Tokens remain JS-readable cookies — moving to httpOnly cookies needs a backend cookie-based session design and is recorded as a known limitation / future hardening (Phase 9). |
+| F4 role semantics | ✅ Fixed | Register page no longer sends `role` ("I want to mentor" = sign up, then apply); mentors keep access to `/dashboard` and get a "My learning" link. |
+| F9 hook warning, `any` | ✅ Fixed | Admin users search is a race-free debounced effect; dashboard bookmarks typed. |
+| F10/F11 | ✅ / ⏭ | Unused permissive `images.remotePatterns` removed, `Permissions-Policy` header added. Port default docs → Phase 9. |
+| F12 error boundaries | ✅ Fixed | Added `app/error.tsx`, `app/not-found.tsx`, and a favicon (`app/icon.svg`, fixes a console 404 on every page). |
+| Roadmap list emptied after toggling a step | ✅ Fixed (root cause) | The earlier `|| []` guard hid a backend response that omitted `roadmap.steps`. API now returns the full roadmap (regression test added) and the page also keeps existing steps; a failed toggle shows an inline error instead of blanking the page. |
+| Route guard flash | ✅ Fixed | `useRequireAuth` returns `user` only when authorized, so a signed-in user with the wrong role never sees protected UI while being redirected (browser-verified for learner/mentor → `/admin`). |
+| Profile editing wiped data | ✅ Fixed | `/profile/setup` now pre-fills the saved profile (previously saving the blank form silently erased skills and interests). |
+| Idea list races | ✅ Fixed | Search is debounced (1 request per typed query, verified) and stale responses are ignored. |
+| Idea card | ✅ Fixed | Difficulty colour used a dynamically built Tailwind class that is purged in production (and `text-clay-dark` doesn't exist); now static. Bookmark button no longer nested inside the link. |
+| Buttons inside links | ✅ Fixed | New `ButtonLink`; `<Link><Button>` removed everywhere (invalid HTML / keyboard issues). |
+| Label association | ✅ Fixed | `Input`/`Select`/`Textarea` generate an id (`useId`) so labels are tied to controls even when no id/name is passed. |
+| Demo credentials on login page | ✅ Fixed | Shown only outside production builds (or with `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true`); in production they advertised the shared `Password1` accounts. |
+
+Verification: `tsc --noEmit` clean · `next lint` 0 warnings · `next build` 19/19 pages · backend 108/108 tests · 50/50 real-browser checks (anonymous browsing, 404, redirects, register → profile → personalised ideas → bookmark → start roadmap → toggle steps, session recovery incl. revoked session, logout, learner/mentor/admin guards, all five admin pages, admin search).
+Not in this phase (by plan): feature gaps F5–F8 → Phase 5; visual/accessibility polish → Phase 6.
+
+---
+
 ## 6. Frontend ↔ backend integration map (static check)
 
 All ~32 frontend API call sites resolve to **existing** backend routes with matching methods:

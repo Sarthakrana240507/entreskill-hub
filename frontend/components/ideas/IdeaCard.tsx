@@ -13,64 +13,75 @@ function formatCost(min: number, max: number) {
   return `${fmt(min)} – ${fmt(max)}`;
 }
 
-const difficultyTone: Record<string, "workshop" | "marigold" | "clay"> = {
-  BEGINNER: "workshop",
-  INTERMEDIATE: "marigold",
-  ADVANCED: "clay",
+// Full class names (not built from fragments) so Tailwind's production purge keeps them.
+const difficultyClass: Record<string, string> = {
+  BEGINNER: "text-workshop-dark",
+  INTERMEDIATE: "text-marigold-dark",
+  ADVANCED: "text-clay",
 };
 
 export default function IdeaCard({ idea, canBookmark = false }: { idea: BusinessIdea; canBookmark?: boolean }) {
   const [bookmarked, setBookmarked] = useState(Boolean(idea.isBookmarked));
   const [isToggling, setIsToggling] = useState(false);
+  const [bookmarkError, setBookmarkError] = useState(false);
 
-  async function toggleBookmark(e: React.MouseEvent) {
-    e.preventDefault();
+  async function toggleBookmark() {
     if (isToggling) return;
     setIsToggling(true);
+    setBookmarkError(false);
     try {
       const { data } = await api.post(`/ideas/${idea.id}/bookmark`);
       setBookmarked(data.data.bookmarked);
     } catch {
-      // silently ignore — bookmark is a non-critical nicety
+      setBookmarkError(true);
     } finally {
       setIsToggling(false);
     }
   }
 
   return (
-    <Link href={`/ideas/${idea.id}`}>
-      <Card className="relative h-full cursor-pointer">
-        {canBookmark && (
-          <button
-            onClick={toggleBookmark}
-            className="absolute right-5 top-5 text-ink-soft transition-colors hover:text-marigold"
-            aria-label={bookmarked ? "Remove bookmark" : "Add bookmark"}
-          >
-            <Bookmark size={20} className={clsx(bookmarked && "fill-marigold text-marigold")} />
-          </button>
-        )}
+    // The bookmark button is a sibling of the link (not nested inside it): interactive
+    // elements inside <a> are invalid HTML and break keyboard / screen-reader use.
+    <div className="relative h-full">
+      <Link href={`/ideas/${idea.id}`} className="block h-full">
+        <Card className="h-full cursor-pointer">
+          {typeof idea.matchScore === "number" && (
+            <div className="mb-3">
+              <StampBadge tone="workshop">{idea.matchScore}% Match</StampBadge>
+            </div>
+          )}
 
-        {typeof idea.matchScore === "number" && (
-          <div className="mb-3">
-            <StampBadge tone="workshop">{idea.matchScore}% Match</StampBadge>
+          <h3 className="font-display text-xl font-semibold text-ink pr-8">{idea.title}</h3>
+          <p className="mt-2 text-sm text-ink-soft line-clamp-2">{idea.summary}</p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Pill>{idea.category}</Pill>
+            <span className={clsx("text-xs font-mono font-medium", difficultyClass[idea.difficulty])}>{idea.difficulty}</span>
           </div>
-        )}
 
-        <h3 className="font-display text-xl font-semibold text-ink pr-8">{idea.title}</h3>
-        <p className="mt-2 text-sm text-ink-soft line-clamp-2">{idea.summary}</p>
+          <div className="mt-4 flex items-center gap-4 border-t border-paper-line pt-4 text-xs text-ink-soft">
+            <span className="flex items-center gap-1"><IndianRupee size={14} /> {formatCost(idea.estimatedCostMin, idea.estimatedCostMax)}</span>
+            <span className="flex items-center gap-1"><Clock size={14} /> ~{idea.timeToLaunchDays} days to launch</span>
+          </div>
+        </Card>
+      </Link>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Pill>{idea.category}</Pill>
-          <span className={clsx("text-xs font-mono font-medium", `text-${difficultyTone[idea.difficulty]}-dark`)}>
-            {idea.difficulty}
-          </span>
-        </div>
-
-        <div className="mt-4 flex items-center gap-4 border-t border-paper-line pt-4 text-xs text-ink-soft">
-          <span className="flex items-center gap-1"><IndianRupee size={14} /> {formatCost(idea.estimatedCostMin, idea.estimatedCostMax)}</span>
-          <span className="flex items-center gap-1"><Clock size={14} /> ~{idea.timeToLaunchDays} days to launch</span>
-        </div>
-      </Card>
-    </Link>
+      {canBookmark && (
+        <button
+          type="button"
+          onClick={toggleBookmark}
+          disabled={isToggling}
+          aria-pressed={bookmarked}
+          aria-label={bookmarked ? "Remove bookmark" : "Add bookmark"}
+          title={bookmarkError ? "Could not update bookmark — try again" : undefined}
+          className={clsx(
+            "absolute right-5 top-5 transition-colors hover:text-marigold focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold",
+            bookmarkError ? "text-clay" : "text-ink-soft"
+          )}
+        >
+          <Bookmark size={20} className={clsx(bookmarked && "fill-marigold text-marigold")} />
+        </button>
+      )}
+    </div>
   );
 }

@@ -21,21 +21,24 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
-  async function load() {
-    setIsLoading(true);
-    try {
-      const { data } = await api.get("/admin/users", { params: search ? { search } : {} });
-      setUsers(data.data.users);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not load users."));
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
   useEffect(() => {
-    const t = setTimeout(load, 300);
-    return () => clearTimeout(t);
+    let cancelled = false; // ignore responses from searches that were superseded
+    const t = setTimeout(async () => {
+      setIsLoading(true);
+      setError("");
+      try {
+        const { data } = await api.get("/admin/users", { params: search.trim() ? { search: search.trim() } : {} });
+        if (!cancelled) setUsers(data.data.users);
+      } catch (err) {
+        if (!cancelled) setError(apiErrorMessage(err, "Could not load users."));
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [search]);
 
   async function toggleActive(userId: string, current: boolean) {

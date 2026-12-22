@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { api, apiErrorMessage } from "@/lib/api";
 import { Card, Pill, StampBadge } from "@/components/ui/Card";
-import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import type { MentorProfile } from "@/lib/types";
 import { Award } from "lucide-react";
 
@@ -35,7 +34,7 @@ export default function MentorsPage() {
             <h1 className="font-display text-3xl font-semibold text-ink">Find a Mentor</h1>
             <p className="mt-1 text-ink-soft">People who&apos;ve already built what you&apos;re trying to build.</p>
           </div>
-          <Link href="/mentors/apply"><Button variant="outline">Become a Mentor</Button></Link>
+          <ButtonLink href="/mentors/apply" variant="outline">Become a Mentor</ButtonLink>
         </div>
 
         {error && <p className="mt-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}

@@ -13,7 +13,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"USER" | "MENTOR">("USER");
+  const [intent, setIntent] = useState<"LEARNER" | "MENTOR">("LEARNER");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -22,7 +22,7 @@ export default function RegisterPage() {
     setError("");
     setIsLoading(true);
     try {
-      await register(name, email, password, role);
+      await register(name, email, password, intent === "MENTOR");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
@@ -37,20 +37,27 @@ export default function RegisterPage() {
         <p className="mt-1 text-sm text-ink-soft">It takes about a minute.</p>
 
         <div className="mt-5 grid grid-cols-2 gap-2 rounded-lg bg-paper-line/40 p-1">
-          {(["USER", "MENTOR"] as const).map((r) => (
+          {(["LEARNER", "MENTOR"] as const).map((r) => (
             <button
               key={r}
               type="button"
-              onClick={() => setRole(r)}
+              aria-pressed={intent === r}
+              onClick={() => setIntent(r)}
               className={clsx(
                 "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                role === r ? "bg-white text-ink shadow-sm" : "text-ink-soft"
+                intent === r ? "bg-white text-ink shadow-sm" : "text-ink-soft"
               )}
             >
-              {r === "USER" ? "I want to start a business" : "I want to mentor"}
+              {r === "LEARNER" ? "I want to start a business" : "I want to mentor"}
             </button>
           ))}
         </div>
+
+        {intent === "MENTOR" && (
+          <p className="mt-3 rounded-lg bg-marigold/10 px-3 py-2 text-xs text-ink-soft">
+            You will create a regular account first, then submit a mentor application. An admin reviews it before you appear in the mentor directory.
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <Input label="Full name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />

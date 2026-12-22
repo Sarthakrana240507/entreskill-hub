@@ -17,7 +17,8 @@ export default function RoadmapProgressPage() {
 
   const [userRoadmap, setUserRoadmap] = useState<UserRoadmap | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""); // page-level load failure
+  const [actionError, setActionError] = useState(""); // a failed step toggle must not blank the page
 
   useEffect(() => {
     if (!user) return;
@@ -39,11 +40,14 @@ export default function RoadmapProgressPage() {
 
   async function handleToggleStep(stepId: string, isComplete: boolean) {
     if (!userRoadmap) return;
+    setActionError("");
     try {
       const { data } = await api.patch(`/roadmaps/progress/${userRoadmap.id}/steps/${stepId}`, { isComplete });
-      setUserRoadmap(data.data.userRoadmap);
+      const updated: UserRoadmap = data.data.userRoadmap;
+      // Keep the steps we already have if a response ever omits them (never render an empty list).
+      setUserRoadmap({ ...updated, roadmap: { ...updated.roadmap, steps: updated.roadmap?.steps?.length ? updated.roadmap.steps : userRoadmap.roadmap.steps } });
     } catch (err) {
-      setError(apiErrorMessage(err, "Could not update this step."));
+      setActionError(apiErrorMessage(err, "Could not update this step."));
     }
   }
 
@@ -66,6 +70,7 @@ export default function RoadmapProgressPage() {
 
         <Card className="mt-6">
           <h2 className="mb-4 font-display text-lg font-semibold text-ink">Tap a step to mark it complete</h2>
+          {actionError && <p role="alert" className="mb-4 rounded-lg bg-clay/10 px-3 py-2 text-sm text-clay">{actionError}</p>}
           <RoadmapStepList
             steps={steps}
             completedStepIds={completedStepIds}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import clsx from "clsx";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -7,7 +7,8 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function Input({ label, error, className, id, ...props }: InputProps) {
-  const inputId = id || props.name;
+  const generatedId = useId();
+  const inputId = id || props.name || generatedId;
   return (
     <div className="w-full">
       {label && (
@@ -36,7 +37,8 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export function Select({ label, error, className, id, children, ...props }: SelectProps) {
-  const selectId = id || props.name;
+  const generatedId = useId();
+  const selectId = id || props.name || generatedId;
   return (
     <div className="w-full">
       {label && (
@@ -68,7 +70,8 @@ export function Textarea({
   id,
   ...props
 }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }) {
-  const areaId = id || props.name;
+  const generatedId = useId();
+  const areaId = id || props.name || generatedId;
   return (
     <div className="w-full">
       {label && (

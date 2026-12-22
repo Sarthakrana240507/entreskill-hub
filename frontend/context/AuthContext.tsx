@@ -1,31 +1,22 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import Cookies from "js-cookie";
 import { useRouter } from "next/navigation";
 import { api, apiErrorMessage } from "@/lib/api";
-import type { User, Role } from "@/lib/types";
+import { clearSession, getRefreshToken, hasSession, setSession, SESSION_EXPIRED_EVENT } from "@/lib/session";
+import type { User } from "@/lib/types";
 
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, role?: Role) => Promise<void>;
+  /** Accounts are always created as learners. `wantsToMentor` only decides where to send them next. */
+  register: (name: string, email: string, password: string, wantsToMentor?: boolean) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-function setSession(accessToken: string, refreshToken: string) {
-  Cookies.set("accessToken", accessToken, { expires: 1 / 96, sameSite: "lax" });
-  Cookies.set("refreshToken", refreshToken, { expires: 7, sameSite: "lax" });
-}
-
-function clearSession() {
-  Cookies.remove("accessToken");
-  Cookies.remove("refreshToken");
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -33,8 +24,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const refreshUser = useCallback(async () => {
-    const token = Cookies.get("accessToken");
-    if (!token) {
+    // The access cookie lives only ~15 minutes; a valid refresh cookie is just as good a
+    // reason to try. The API client renews the access token transparently on the way.
+    if (!hasSession()) {
       setUser(null);
       setIsLoading(false);
       return;
@@ -54,6 +46,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
+  // The API client fires this when a refresh fails (session revoked/expired): drop the
+  // user so route guards send them to /login without a hard page reload.
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string) => {
       try {
@@ -70,12 +70,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (name: string, email: string, password: string, role: Role = "USER") => {
+    async (name: string, email: string, password: string, wantsToMentor = false) => {
       try {
-        const { data } = await api.post("/auth/register", { name, email, password, role });
+        const { data } = await api.post("/auth/register", { name, email, password });
         setSession(data.data.accessToken, data.data.refreshToken);
         setUser(data.data.user);
-        router.push(role === "MENTOR" ? "/mentors/apply" : "/profile/setup");
+        router.push(wantsToMentor ? "/mentors/apply" : "/profile/setup");
       } catch (err) {
         throw new Error(apiErrorMessage(err, "Could not create your account."));
       }
@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    const refreshToken = Cookies.get("refreshToken");
+    const refreshToken = getRefreshToken();
     try {
       await api.post("/auth/logout", { refreshToken });
     } catch {

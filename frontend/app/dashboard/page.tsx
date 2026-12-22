@@ -6,14 +6,14 @@ import { useRequireAuth } from "@/lib/useRequireAuth";
 import { api, apiErrorMessage } from "@/lib/api";
 import { Card, StampBadge } from "@/components/ui/Card";
 import ProgressBar from "@/components/ui/ProgressBar";
-import Button from "@/components/ui/Button";
-import type { UserRoadmap } from "@/lib/types";
+import ButtonLink from "@/components/ui/ButtonLink";
+import type { BookmarkEntry, UserRoadmap } from "@/lib/types";
 import { Bookmark as BookmarkIcon, Map, ArrowRight } from "lucide-react";
 
 export default function DashboardPage() {
-  const { user, isLoading: authLoading } = useRequireAuth(["USER"]);
+  const { user, isLoading: authLoading } = useRequireAuth(["USER", "MENTOR"]);
   const [roadmaps, setRoadmaps] = useState<UserRoadmap[]>([]);
-  const [bookmarks, setBookmarks] = useState<any[]>([]);
+  const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -72,11 +72,9 @@ export default function DashboardPage() {
                         {ur.status.replace("_", " ")}
                       </StampBadge>
                     </div>
-                    <Link href={`/roadmaps/${ur.roadmap.id}?userRoadmapId=${ur.id}`}>
-                      <Button size="sm" variant="outline">
-                        Continue <ArrowRight size={14} />
-                      </Button>
-                    </Link>
+                    <ButtonLink href={`/roadmaps/${ur.roadmap.id}?userRoadmapId=${ur.id}`} size="sm" variant="outline">
+                      Continue <ArrowRight size={14} />
+                    </ButtonLink>
                   </div>
                   <ProgressBar value={ur.progressPct} className="mt-4" />
                 </Card>

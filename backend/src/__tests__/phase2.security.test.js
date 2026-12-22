@@ -47,7 +47,12 @@ describe('Phase 2 — authentication & authorization', () => {
     const mentor = await register('mentor');
     users.MENTOR = mentor.user;
     tokens.MENTOR = mentor.accessToken;
-    const skill = await prisma.skill.findFirst();
+    // Own fixture: the test must not depend on whatever seed data a database happens to have.
+    const skill = await prisma.skill.upsert({
+      where: { name: `P2 Fixture Skill ${stamp}` },
+      create: { name: `P2 Fixture Skill ${stamp}`, category: 'Test' },
+      update: {},
+    });
     skillId = skill.id;
     const applied = await request(app)
       .post('/api/v1/mentors/apply')
@@ -69,6 +74,7 @@ describe('Phase 2 — authentication & authorization', () => {
 
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { email: { in: emails } } });
+    await prisma.skill.deleteMany({ where: { name: `P2 Fixture Skill ${stamp}` } });
     await prisma.$disconnect();
   });
 

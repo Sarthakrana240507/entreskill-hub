@@ -254,6 +254,30 @@ Not in this phase (by plan): feature gaps F5–F8 → Phase 5; visual/accessibil
 
 ---
 
+## 5d. Phase 4 status — Frontend/backend integration (completed)
+
+Method: production frontend build + real API + isolated test DB, driven by headless Chrome. Each workflow asserts both what the **UI shows** and what the **database/API holds**. **37/37 checks pass** (plus 50/50 from Phase 3's browser run). No application code change was needed in this phase: the request/response contracts between the two apps matched in every workflow below; the earlier phases had already fixed the mismatches that did exist (step-toggle payload, role semantics, session refresh).
+
+| Workflow | Verified end to end |
+|---|---|
+| Mentor application | Form surfaces the server's validation text (bio < 30 chars) → valid submit → duplicate application rejected with 409. |
+| Admin approval | Pending count on the overview matches the API; application card shows applicant/headline/email; **Approve** removes it from the queue, promotes the user to `MENTOR`, moves the dashboard counters (pending −1 / approved +1) and sends the applicant a notification. |
+| Mentor experience | Approved mentor's existing session opens `/mentors/dashboard`; the mentor is listed (name + headline) in the public directory. |
+| Q&A | Learner question → appears on the mentor dashboard with asker and body → mentor answers in the UI → answer persisted for the asker and the asker is notified. |
+| Content moderation | Mentor upload is `PENDING` and not public → admin **Approve**/**Reject** in the UI → only the approved item is public; `/resources` shows it and the type filter includes/excludes correctly; learner can mark it complete. |
+| Reports | Learner report → appears in the admin queue with filer details → **Resolve** persists `RESOLVED` + `resolvedAt`. |
+| Admin ideas | Create via UI → publicly searchable → delete via UI → gone from the API. |
+| Filtering | Category filter (5 → 1 result, all matching) and combined category+difficulty agree exactly with the API's count; "Show Matches For Me" works for a learner without a profile (unscored list, no crash). |
+| Account control | Admin search finds the exact user; **Deactivate** rejects the user's live token immediately and blocks login; **Activate** restores it; the admin cannot deactivate themself and sees "You cannot deactivate your own account". |
+
+Observations carried into Phase 5/6 (no defect in the existing contracts, but gaps in coverage):
+- Ideas list and admin users list show only the first page (20); the API paginates correctly but the UI has no pager / "load more".
+- The admin can see a "Deactivate" button on their own row (server refuses it); should be disabled in the UI.
+- No UI yet for asking a mentor a question, requesting a session, marking resources complete, notifications, filing reports, feedback; mentors cannot upload resources from the UI; admin idea form cannot attach skills/interests or a roadmap (so admin-created ideas can't be matched or started).
+- The browser scripts used for Phases 3–4 will be turned into a committed, repeatable E2E suite in Phase 7.
+
+---
+
 ## 6. Frontend ↔ backend integration map (static check)
 
 All ~32 frontend API call sites resolve to **existing** backend routes with matching methods:

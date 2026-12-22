@@ -15,8 +15,11 @@ an automated test suite, and full project documentation.
 | Backend API (Render) | https://entreskill-hub-api-mqlt.onrender.com/api/v1 |
 | Source (GitHub) | https://github.com/Sarthakrana240507/entreskill-hub |
 
-The backend redeploys automatically from `main`. The frontend is deployed to the Vercel project `frontend`
-(see `docs/` for deployment steps).
+Both parts redeploy automatically on every push to `main`:
+
+- **Backend** — Render builds from this repo (`render.yaml`) and runs `prisma migrate deploy`.
+- **Frontend** — the Vercel project `frontend` is connected to this GitHub repository (production branch `main`,
+  Root Directory `frontend`). `NEXT_PUBLIC_API_URL` is configured in the Vercel project settings, not in the repo.
 
 ## Project Structure
 

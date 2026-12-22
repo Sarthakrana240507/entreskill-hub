@@ -68,5 +68,19 @@ npm test -- recommendationEngine.test.js    # a single file
 npm test -- --coverage                      # with coverage
 ```
 
-Integration and end-to-end tests require a real PostgreSQL database reachable via `DATABASE_URL`; they skip
-automatically (rather than failing) if it isn't configured, so unit tests still run in any environment.
+Integration and end-to-end tests create and delete real rows, so they run against a **separate local test
+database** and never against the database in `.env`:
+
+```bash
+createdb entreskill_hub_test
+cp .env.test.example .env.test        # then put your local user in TEST_DATABASE_URL
+DATABASE_URL="$(grep ^TEST_DATABASE_URL .env.test | cut -d= -f2- | tr -d '\"')" npx prisma migrate deploy
+DATABASE_URL="$(grep ^TEST_DATABASE_URL .env.test | cut -d= -f2- | tr -d '\"')" npm run seed   # journey test uses seed data
+npm test
+```
+
+`jest.setup.js` enforces this: tests **refuse to start** unless the target database is on `localhost` and its
+name contains `test`. In CI the same rule is satisfied by the Postgres service container. Set `TEST_LOGS=1` to see
+server logs while debugging a test.
+
+Health endpoints: `GET /health` (liveness) and `GET /health/ready` (verifies database connectivity, 503 if down).

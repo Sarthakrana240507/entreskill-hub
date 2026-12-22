@@ -2,6 +2,38 @@ const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError, ConflictError } = require('../utils/errors');
 
+// Offset used to move existing steps out of the way of the (roadmapId, order)
+// unique constraint while steps are being re-ordered inside a transaction.
+const ORDER_SHIFT = 1_000_000;
+
+/** Unpublished (draft) ideas — and their roadmaps — are visible to admins only. */
+function canViewRoadmap(roadmap, user) {
+  return !roadmap.businessIdea || roadmap.businessIdea.isPublished || user?.role === 'ADMIN';
+}
+
+/**
+ * Recomputes completion % and status for one user's roadmap from its step rows.
+ * Safe for roadmaps with zero steps. Runs on `client` (a transaction or prisma).
+ */
+async function recalculateUserRoadmap(client, userRoadmapId) {
+  const current = await client.userRoadmap.findUnique({ where: { id: userRoadmapId } });
+  const steps = await client.userStepProgress.findMany({ where: { userRoadmapId } });
+
+  const total = steps.length;
+  const completed = steps.filter((s) => s.isComplete).length;
+  const progressPct = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+  let status;
+  if (total > 0 && progressPct === 100) status = 'COMPLETED';
+  else if (progressPct > 0) status = 'IN_PROGRESS';
+  else status = current.status === 'COMPLETED' ? 'IN_PROGRESS' : current.status;
+
+  return client.userRoadmap.update({
+    where: { id: userRoadmapId },
+    data: { progressPct, status, completedAt: status === 'COMPLETED' ? current.completedAt || new Date() : null },
+  });
+}
+
 /**
  * POST /api/v1/ideas/:ideaId/roadmap — Admin only. Creates the roadmap template for an idea.
  */
@@ -19,7 +51,8 @@ const createRoadmap = asyncHandler(async (req, res) => {
     data: {
       businessIdeaId: ideaId,
       title,
-      steps: { create: steps },
+      // Client-supplied step ids are never trusted on create.
+      steps: { create: steps.map(({ id: _id, ...step }) => step) },
     },
     include: { steps: { orderBy: { order: 'asc' } } },
   });
@@ -28,18 +61,61 @@ const createRoadmap = asyncHandler(async (req, res) => {
 });
 
 /**
- * PATCH /api/v1/roadmaps/:roadmapId — Admin only. Replaces title + step list.
+ * PATCH /api/v1/roadmaps/:roadmapId — Admin only. Updates the title and step list.
+ *
+ * Steps are reconciled rather than deleted-and-recreated, so learners keep their
+ * progress:
+ *   - a step sent with an existing `id` is updated in place (content and order),
+ *   - a step sent without an `id` is created, and every learner already following
+ *     the roadmap gets a fresh (incomplete) progress row for it,
+ *   - an existing step missing from the list is deleted (its progress rows cascade),
+ *   - every affected learner's completion % / status is recalculated.
  */
 const updateRoadmap = asyncHandler(async (req, res) => {
   const { roadmapId } = req.params;
   const { title, steps } = req.body;
 
   const roadmap = await prisma.$transaction(async (tx) => {
-    const updated = await tx.roadmap.update({ where: { id: roadmapId }, data: { title } });
+    const existing = await tx.roadmap.findUnique({ where: { id: roadmapId }, include: { steps: true } });
+    if (!existing) throw new NotFoundError('Roadmap not found');
+
+    await tx.roadmap.update({ where: { id: roadmapId }, data: { title } });
 
     if (Array.isArray(steps)) {
-      await tx.roadmapStep.deleteMany({ where: { roadmapId } });
-      await tx.roadmapStep.createMany({ data: steps.map((s) => ({ ...s, roadmapId })) });
+      const existingIds = new Set(existing.steps.map((s) => s.id));
+      const unknown = steps.find((s) => s.id && !existingIds.has(s.id));
+      if (unknown) throw new NotFoundError(`Step ${unknown.id} does not belong to this roadmap`);
+
+      const keepIds = new Set(steps.filter((s) => s.id).map((s) => s.id));
+      const removeIds = existing.steps.filter((s) => !keepIds.has(s.id)).map((s) => s.id);
+
+      if (removeIds.length) await tx.roadmapStep.deleteMany({ where: { id: { in: removeIds } } });
+
+      // Park remaining steps at high order values so reordering can't hit the unique constraint.
+      await tx.roadmapStep.updateMany({ where: { roadmapId }, data: { order: { increment: ORDER_SHIFT } } });
+
+      const newStepIds = [];
+      for (const { id, ...fields } of steps) {
+        if (id) {
+          await tx.roadmapStep.update({ where: { id }, data: fields });
+        } else {
+          const created = await tx.roadmapStep.create({ data: { ...fields, roadmapId } });
+          newStepIds.push(created.id);
+        }
+      }
+
+      if (newStepIds.length) {
+        const learners = await tx.userRoadmap.findMany({ where: { roadmapId }, select: { id: true } });
+        if (learners.length) {
+          await tx.userStepProgress.createMany({
+            data: learners.flatMap((l) => newStepIds.map((roadmapStepId) => ({ userRoadmapId: l.id, roadmapStepId }))),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      const learners = await tx.userRoadmap.findMany({ where: { roadmapId }, select: { id: true } });
+      for (const l of learners) await recalculateUserRoadmap(tx, l.id);
     }
 
     return tx.roadmap.findUnique({ where: { id: roadmapId }, include: { steps: { orderBy: { order: 'asc' } } } });
@@ -56,7 +132,7 @@ const getRoadmap = asyncHandler(async (req, res) => {
     where: { id: req.params.roadmapId },
     include: { steps: { orderBy: { order: 'asc' } }, businessIdea: true },
   });
-  if (!roadmap) throw new NotFoundError('Roadmap not found');
+  if (!roadmap || !canViewRoadmap(roadmap, req.user)) throw new NotFoundError('Roadmap not found');
   res.status(200).json({ success: true, data: { roadmap } });
 });
 
@@ -66,8 +142,11 @@ const getRoadmap = asyncHandler(async (req, res) => {
 const startRoadmap = asyncHandler(async (req, res) => {
   const { roadmapId } = req.params;
 
-  const roadmap = await prisma.roadmap.findUnique({ where: { id: roadmapId }, include: { steps: true } });
-  if (!roadmap) throw new NotFoundError('Roadmap not found');
+  const roadmap = await prisma.roadmap.findUnique({
+    where: { id: roadmapId },
+    include: { steps: true, businessIdea: { select: { isPublished: true } } },
+  });
+  if (!roadmap || !canViewRoadmap(roadmap, req.user)) throw new NotFoundError('Roadmap not found');
 
   const userRoadmap = await prisma.userRoadmap.upsert({
     where: { userId_roadmapId: { userId: req.user.id, roadmapId } },
@@ -99,21 +178,20 @@ const updateStepProgress = asyncHandler(async (req, res) => {
   if (!userRoadmap || userRoadmap.userId !== req.user.id) {
     throw new NotFoundError('Roadmap progress record not found');
   }
+  if (!userRoadmap.stepProgress.some((p) => p.roadmapStepId === stepId)) {
+    throw new NotFoundError('Step not found in this roadmap');
+  }
 
-  await prisma.userStepProgress.update({
-    where: { userRoadmapId_roadmapStepId: { userRoadmapId, roadmapStepId: stepId } },
-    data: { isComplete, completedAt: isComplete ? new Date() : null },
-  });
-
-  const allSteps = await prisma.userStepProgress.findMany({ where: { userRoadmapId } });
-  const completedCount = allSteps.filter((s) => s.isComplete).length;
-  const progressPct = Math.round((completedCount / allSteps.length) * 100);
-  const status = progressPct === 100 ? 'COMPLETED' : progressPct > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
-
-  const updated = await prisma.userRoadmap.update({
-    where: { id: userRoadmapId },
-    data: { progressPct, status, completedAt: progressPct === 100 ? new Date() : null },
-    include: { stepProgress: { include: { roadmapStep: true } }, roadmap: { include: { businessIdea: true } } },
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.userStepProgress.update({
+      where: { userRoadmapId_roadmapStepId: { userRoadmapId, roadmapStepId: stepId } },
+      data: { isComplete, completedAt: isComplete ? new Date() : null },
+    });
+    await recalculateUserRoadmap(tx, userRoadmapId);
+    return tx.userRoadmap.findUnique({
+      where: { id: userRoadmapId },
+      include: { stepProgress: { include: { roadmapStep: true } }, roadmap: { include: { businessIdea: true } } },
+    });
   });
 
   res.status(200).json({ success: true, data: { userRoadmap: updated } });

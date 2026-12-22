@@ -1,6 +1,6 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
-const { NotFoundError, BadRequestError } = require('../utils/errors');
+const { BadRequestError } = require('../utils/errors');
 
 /**
  * GET /api/v1/admin/dashboard — top-level KPIs for the admin landing page
@@ -46,7 +46,7 @@ const getDashboardSummary = asyncHandler(async (req, res) => {
  * GET /api/v1/admin/users — paginated, filterable user management list
  */
 const listUsers = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 20, role, search } = req.query;
+  const { page, limit, role, search } = req.query;
 
   const where = {
     ...(role ? { role } : {}),
@@ -58,15 +58,18 @@ const listUsers = asyncHandler(async (req, res) => {
   const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
-      skip: (Number(page) - 1) * Number(limit),
-      take: Number(limit),
+      skip: (page - 1) * limit,
+      take: limit,
       select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.user.count({ where }),
   ]);
 
-  res.status(200).json({ success: true, data: { users, pagination: { page: Number(page), limit: Number(limit), total } } });
+  res.status(200).json({
+    success: true,
+    data: { users, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } },
+  });
 });
 
 /**

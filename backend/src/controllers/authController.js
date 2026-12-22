@@ -7,7 +7,6 @@ const {
   signRefreshToken,
   verifyRefreshToken,
 } = require('../utils/token');
-const config = require('../config/env');
 
 const SALT_ROUNDS = 12;
 

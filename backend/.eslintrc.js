@@ -10,7 +10,7 @@ module.exports = {
     sourceType: 'script',
   },
   rules: {
-    'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+    'no-unused-vars': ['warn', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     'no-console': 'off',
   },
 };

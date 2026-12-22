@@ -53,7 +53,7 @@ async function main() {
   });
 
   // ---- Mentor Profile ----
-  const mentorProfile = await prisma.mentorProfile.upsert({
+  await prisma.mentorProfile.upsert({
     where: { userId: mentorUser.id },
     create: {
       userId: mentorUser.id,
@@ -68,7 +68,7 @@ async function main() {
   });
 
   // ---- Demo user skill profile ----
-  const skillProfile = await prisma.skillProfile.upsert({
+  await prisma.skillProfile.upsert({
     where: { userId: demoUser.id },
     create: {
       userId: demoUser.id,
@@ -211,7 +211,7 @@ async function main() {
 
   // ---- Sample roadmap progress for demo user ----
   const tailoringRoadmap = await prisma.roadmap.findUnique({ where: { businessIdeaId: firstIdea.id }, include: { steps: true } });
-  const userRoadmap = await prisma.userRoadmap.upsert({
+  await prisma.userRoadmap.upsert({
     where: { userId_roadmapId: { userId: demoUser.id, roadmapId: tailoringRoadmap.id } },
     create: {
       userId: demoUser.id,

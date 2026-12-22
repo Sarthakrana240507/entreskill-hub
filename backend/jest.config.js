@@ -3,6 +3,6 @@ module.exports = {
   testMatch: ['**/__tests__/**/*.test.js'],
   collectCoverageFrom: ['src/**/*.js', '!src/server.js', '!src/seed/**'],
   coverageDirectory: 'coverage',
-  setupFiles: ['dotenv/config'],
+  setupFiles: ['<rootDir>/jest.setup.js'],
   testTimeout: 15000,
 };

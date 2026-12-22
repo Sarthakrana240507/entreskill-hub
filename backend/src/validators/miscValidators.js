@@ -63,6 +63,30 @@ const reportSchema = z.object({
   reason: z.string().trim().min(10).max(1000),
 });
 
+const resourceReviewSchema = z.object({
+  status: z.enum(['APPROVED', 'REJECTED']),
+});
+
+const paginationFields = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+};
+
+const mentorQuerySchema = z.object({
+  ...paginationFields,
+  skillId: z.string().uuid().optional(),
+});
+
+const adminUserQuerySchema = z.object({
+  ...paginationFields,
+  role: z.enum(['USER', 'MENTOR', 'ADMIN']).optional(),
+  search: z.string().trim().max(100).optional(),
+});
+
+const adminReportQuerySchema = z.object({
+  status: z.enum(['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED']).optional(),
+});
+
 const reportReviewSchema = z.object({
   status: z.enum(['IN_REVIEW', 'RESOLVED', 'DISMISSED']),
   resolutionNote: z.string().trim().max(1000).optional(),
@@ -80,4 +104,8 @@ module.exports = {
   feedbackSchema,
   reportSchema,
   reportReviewSchema,
+  resourceReviewSchema,
+  mentorQuerySchema,
+  adminUserQuerySchema,
+  adminReportQuerySchema,
 };

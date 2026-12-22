@@ -177,6 +177,34 @@ Per the project rules, Phase 5 completes **existing** schema-backed features onl
 
 ---
 
+## 5a. Phase 1 status — Backend stabilization (completed)
+
+| Finding | Status | What was done |
+|---|---|---|
+| A1 refresh-token 409 | ✅ Fixed | Refresh tokens now carry a unique `jti`; failing test now passes; concurrent-login regression test added. |
+| A7 `trust proxy` | ✅ Fixed | `TRUST_PROXY` config (defaults to 1 hop in production, off otherwise). |
+| B1 `recommended=false` | ✅ Fixed | Strict query-boolean parser; invalid values → 422. |
+| B2 unpublished ideas | ✅ Fixed | Ideas/roadmaps/bookmark/start are admin-only while unpublished (404 otherwise). |
+| B3 roadmap edit wiped progress | ✅ Fixed | Steps reconciled by `id` in one transaction; progress preserved, new steps backfilled for existing learners, % recalculated; duplicate orders / foreign ids rejected. |
+| B4 unvalidated admin/mentor queries | ✅ Fixed | Zod query schemas (bounded `limit`, enum `role`/`status`, uuid `skillId`) → 422. |
+| B5 pagination | ✅ Fixed | Personalized results are really paged; admin users and mentors return `total`/`totalPages`. |
+| B6 step progress guards | ✅ Fixed | Step must belong to the learner's roadmap; zero-step roadmaps can't produce `NaN`; updates are transactional. |
+| B8 resource completion | ✅ Fixed | Unknown/non-approved resource → 404. |
+| B11 resource review validation | ✅ Fixed | `status` must be `APPROVED`/`REJECTED`. |
+| B14 lint warnings | ✅ Fixed | 12 → 0 (real unused code removed; `ignoreRestSiblings` for the omit-field idiom). |
+| B15 startup | ✅ Fixed | Server connects to the DB before listening and exits(1) with a clear error if it can't; `GET /health/ready` added. |
+| D2 indexes | ✅ Fixed | New additive migration `add_lookup_indexes` (`resources.uploadedById`, `reports(targetType,targetId)`). |
+| P1 Prisma CLI in devDependencies | ✅ Fixed | `prisma` moved to `dependencies`; unused `multer` and `uuid` removed. |
+| P7 test isolation | ✅ Fixed | `jest.setup.js` refuses non-local / non-"test" databases; `.env.test` (git-ignored); silent skip removed. Guard verified against a Neon-style URL, a non-test name, and a remote shell `DATABASE_URL`. |
+| B7, B9, B10, A12 | ⏭ Phase 5 | Feature-completion work. |
+| A2–A6, A8, A10, A11, D1 | ⏭ Phase 2 | Authentication & security. |
+| B12, B13 | ⏭ Phase 2 / 9 | Log redaction / OpenAPI gap. |
+| D3, D4 | ⏭ Deferred | Low severity; D4 needs a data migration of an existing column — revisit in Phase 5. |
+
+Verification (local test DB): lint 0 warnings · 48/48 tests pass (28 pre-existing + 20 new; 16 of the new ones fail on the pre-fix code) · `prisma validate` ✅ · `migrate status` up to date · production-mode boot: `/health` 200, `/health/ready` 200, graceful SIGTERM exit 0 · boot against an unreachable DB exits 1 with a clear message.
+
+---
+
 ## 6. Frontend ↔ backend integration map (static check)
 
 All ~32 frontend API call sites resolve to **existing** backend routes with matching methods:

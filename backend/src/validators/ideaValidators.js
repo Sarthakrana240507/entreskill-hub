@@ -1,12 +1,20 @@
 const { z } = require('zod');
 
+/**
+ * Query-string boolean. `z.coerce.boolean()` is unsafe here because it uses
+ * JS truthiness, so the string "false" would become true.
+ */
+const queryBoolean = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
 const ideaQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   category: z.string().trim().optional(),
   difficulty: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
   search: z.string().trim().optional(),
-  recommended: z.coerce.boolean().optional().default(false),
+  recommended: queryBoolean.optional().default('false'),
 });
 
 const createIdeaBaseSchema = z.object({
@@ -39,6 +47,8 @@ const updateIdeaSchema = createIdeaBaseSchema.partial().refine((data) => {
 });
 
 const roadmapStepSchema = z.object({
+  // Present when editing an existing step, so its learners' progress is preserved.
+  id: z.string().uuid().optional(),
   order: z.number().int().min(1),
   phase: z.enum(['VALIDATION', 'SKILLS_TOOLS', 'LEGAL', 'COST', 'MARKETING', 'LAUNCH']),
   title: z.string().trim().min(3).max(150),
@@ -48,7 +58,12 @@ const roadmapStepSchema = z.object({
 
 const createRoadmapSchema = z.object({
   title: z.string().trim().min(3).max(150),
-  steps: z.array(roadmapStepSchema).min(1, 'A roadmap must have at least one step'),
+  steps: z
+    .array(roadmapStepSchema)
+    .min(1, 'A roadmap must have at least one step')
+    .refine((steps) => new Set(steps.map((s) => s.order)).size === steps.length, {
+      message: 'Each step must have a unique order',
+    }),
 });
 
 const updateStepProgressSchema = z.object({

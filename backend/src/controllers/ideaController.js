@@ -1,7 +1,7 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError } = require('../utils/errors');
-const { getRecommendationsForUser } = require('../utils/recommendationEngine');
+const { getRankedRecommendations } = require('../utils/recommendationEngine');
 
 function slugify(title) {
   return title
@@ -9,6 +9,11 @@ function slugify(title) {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
+}
+
+/** Unpublished (draft) ideas are visible to admins only. */
+function canViewIdea(idea, user) {
+  return idea.isPublished || user?.role === 'ADMIN';
 }
 
 /**
@@ -20,10 +25,12 @@ const listIdeas = asyncHandler(async (req, res) => {
   const { page, limit, category, difficulty, search, recommended } = req.query;
 
   if (recommended && req.user) {
-    const ideas = await getRecommendationsForUser(req.user.id, { limit, category, difficulty, search });
+    const ranked = await getRankedRecommendations(req.user.id, { category, difficulty, search });
+    const total = ranked.length;
+    const ideas = ranked.slice((page - 1) * limit, page * limit);
     return res.status(200).json({
       success: true,
-      data: { ideas, pagination: { page: 1, limit, total: ideas.length, personalized: true } },
+      data: { ideas, pagination: { page, limit, total, totalPages: Math.ceil(total / limit), personalized: true } },
     });
   }
 
@@ -72,7 +79,7 @@ const getIdea = asyncHandler(async (req, res) => {
     },
   });
 
-  if (!idea) throw new NotFoundError('Business idea not found');
+  if (!idea || !canViewIdea(idea, req.user)) throw new NotFoundError('Business idea not found');
 
   let isBookmarked = false;
   if (req.user) {
@@ -157,7 +164,7 @@ const toggleBookmark = asyncHandler(async (req, res) => {
   const ideaId = req.params.id;
 
   const idea = await prisma.businessIdea.findUnique({ where: { id: ideaId } });
-  if (!idea) throw new NotFoundError('Business idea not found');
+  if (!idea || !canViewIdea(idea, req.user)) throw new NotFoundError('Business idea not found');
 
   const existing = await prisma.bookmark.findUnique({
     where: { userId_businessIdeaId: { userId: req.user.id, businessIdeaId: ideaId } },

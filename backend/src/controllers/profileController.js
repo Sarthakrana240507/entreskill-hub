@@ -1,6 +1,5 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
-const { NotFoundError } = require('../utils/errors');
 
 /**
  * GET /api/v1/profile/me

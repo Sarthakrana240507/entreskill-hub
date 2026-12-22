@@ -342,6 +342,7 @@ model Resource {
 
   @@index([status])
   @@index([businessIdeaId])
+  @@index([uploadedById])
   @@map("resources")
 }
 
@@ -461,6 +462,7 @@ model Report {
   resolvedAt  DateTime?
 
   @@index([status])
+  @@index([targetType, targetId])
   @@map("reports")
 }
 

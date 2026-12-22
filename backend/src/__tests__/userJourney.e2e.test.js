@@ -13,7 +13,6 @@ describeOrSkip('Core user journey (end-to-end)', () => {
   let app;
   let prisma;
   let accessToken;
-  let userId;
   let tailoringSkillId;
   let homeInterestId;
   let firstIdeaId;
@@ -29,7 +28,6 @@ describeOrSkip('Core user journey (end-to-end)', () => {
 
     const registerRes = await request(app).post('/api/v1/auth/register').send(journeyUser);
     accessToken = registerRes.body.data.accessToken;
-    userId = registerRes.body.data.user.id;
 
     const skill = await prisma.skill.findFirst({ where: { name: { contains: 'Tailoring' } } });
     const interest = await prisma.interest.findFirst({ where: { name: { contains: 'home' } } });

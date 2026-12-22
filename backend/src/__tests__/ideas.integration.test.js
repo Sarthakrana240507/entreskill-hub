@@ -22,7 +22,7 @@ describeOrSkip('Business Ideas API (integration)', () => {
 
     // Directly elevate a registered account to ADMIN for this test only,
     // since the public register endpoint intentionally cannot create admins.
-    const registeredAdmin = await request(app).post('/api/v1/auth/register').send({ ...admin, role: 'USER' });
+    await request(app).post('/api/v1/auth/register').send({ ...admin, role: 'USER' });
     await prisma.user.update({ where: { email: admin.email }, data: { role: 'ADMIN' } });
     const adminLogin = await request(app).post('/api/v1/auth/login').send({ email: admin.email, password: admin.password });
     adminToken = adminLogin.body.data.accessToken;

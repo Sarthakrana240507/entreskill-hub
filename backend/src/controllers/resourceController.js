@@ -78,6 +78,9 @@ const deleteResource = asyncHandler(async (req, res) => {
 const markResourceComplete = asyncHandler(async (req, res) => {
   const resourceId = req.params.id;
 
+  const resource = await prisma.resource.findUnique({ where: { id: resourceId } });
+  if (!resource || resource.status !== 'APPROVED') throw new NotFoundError('Resource not found');
+
   const progress = await prisma.resourceProgress.upsert({
     where: { userId_resourceId: { userId: req.user.id, resourceId } },
     create: { userId: req.user.id, resourceId, isComplete: true, completedAt: new Date() },

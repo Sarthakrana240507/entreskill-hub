@@ -6,8 +6,16 @@ function signAccessToken(payload) {
   return jwt.sign(payload, config.jwt.accessSecret, { expiresIn: config.jwt.accessExpiry });
 }
 
+/**
+ * Refresh tokens carry a unique `jti`. Without it, two tokens signed for the
+ * same user within the same second are byte-identical and violate the unique
+ * constraint on refresh_tokens.token (login would fail with a 409).
+ */
 function signRefreshToken(payload) {
-  return jwt.sign(payload, config.jwt.refreshSecret, { expiresIn: config.jwt.refreshExpiry });
+  return jwt.sign(payload, config.jwt.refreshSecret, {
+    expiresIn: config.jwt.refreshExpiry,
+    jwtid: generateTokenId(),
+  });
 }
 
 function verifyAccessToken(token) {

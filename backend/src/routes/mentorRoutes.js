@@ -6,12 +6,13 @@ const { requireRole } = require('../middleware/rbac');
 const {
   mentorApplicationSchema,
   mentorReviewSchema,
+  mentorQuerySchema,
 } = require('../validators/miscValidators');
 
 const router = express.Router();
 
 // Mentor directory & profile
-router.get('/', ctrl.listMentors);
+router.get('/', validate({ query: mentorQuerySchema }), ctrl.listMentors);
 router.get('/applications/pending', authenticate, requireRole('ADMIN'), ctrl.listPendingApplications);
 router.get('/me/mentees', authenticate, requireRole('MENTOR'), ctrl.getMyMenteeEngagement);
 router.get('/:id', ctrl.getMentor);

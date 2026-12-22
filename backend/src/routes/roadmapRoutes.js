@@ -1,14 +1,14 @@
 const express = require('express');
 const ctrl = require('../controllers/roadmapController');
 const validate = require('../middleware/validate');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, attachUserIfPresent } = require('../middleware/auth');
 const { requireRole } = require('../middleware/rbac');
 const { createRoadmapSchema, updateStepProgressSchema } = require('../validators/ideaValidators');
 
 const router = express.Router();
 
 router.get('/progress/mine', authenticate, ctrl.listMyProgress);
-router.get('/:roadmapId', ctrl.getRoadmap);
+router.get('/:roadmapId', attachUserIfPresent, ctrl.getRoadmap);
 
 router.patch('/:roadmapId', authenticate, requireRole('ADMIN'), validate({ body: createRoadmapSchema }), ctrl.updateRoadmap);
 

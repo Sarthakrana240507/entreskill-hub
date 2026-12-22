@@ -8,11 +8,24 @@ function required(name, fallback) {
   return value;
 }
 
+function parseTrustProxy(value, fallback) {
+  if (value === undefined || value === '') return fallback;
+  if (value === 'false') return false;
+  if (value === 'true') return true;
+  const hops = parseInt(value, 10);
+  return Number.isNaN(hops) ? fallback : hops;
+}
+
 const config = {
   env: process.env.NODE_ENV || 'development',
   isProduction: process.env.NODE_ENV === 'production',
   port: parseInt(process.env.PORT || '5000', 10),
   apiBaseUrl: process.env.API_BASE_URL || 'http://localhost:5000',
+
+  // Number of reverse-proxy hops to trust for req.ip / rate limiting.
+  // Render/Vercel/Heroku-style platforms sit behind exactly one proxy, so default
+  // to 1 in production; override with TRUST_PROXY (a number, or "false").
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY, process.env.NODE_ENV === 'production' ? 1 : false),
 
   jwt: {
     accessSecret: required('JWT_ACCESS_SECRET', 'dev_access_secret_change_me_min_32_characters'),

@@ -65,14 +65,14 @@ function scoreFeasibility(idea, profile) {
 }
 
 /**
- * Computes ranked recommendations for a given user.
+ * Computes the full ranked recommendation list for a given user (best match first).
  * Returns ideas annotated with `matchScore` (0-100) and `matchBreakdown`.
  *
  * Accepts the same filters as the public idea listing (category, difficulty,
  * search) so that "Show Matches For Me" composes correctly with the filter
  * dropdowns instead of silently ignoring them.
  */
-async function getRecommendationsForUser(userId, { limit = 20, category, difficulty, search } = {}) {
+async function getRankedRecommendations(userId, { category, difficulty, search } = {}) {
   const profile = await prisma.skillProfile.findUnique({
     where: { userId },
     include: { skills: true, interests: true },
@@ -100,9 +100,7 @@ async function getRecommendationsForUser(userId, { limit = 20, category, difficu
   // No profile yet -> return ideas unscored (e.g. newest first) so the
   // recommendations page is never empty for a brand-new user.
   if (!profile) {
-    return ideas
-      .slice(0, limit)
-      .map((idea) => ({ ...stripJoinTables(idea), matchScore: null, matchBreakdown: null }));
+    return ideas.map((idea) => ({ ...stripJoinTables(idea), matchScore: null, matchBreakdown: null }));
   }
 
   const userSkillMap = new Map(profile.skills.map((s) => [s.skillId, s.proficiency]));
@@ -127,11 +125,17 @@ async function getRecommendationsForUser(userId, { limit = 20, category, difficu
   });
 
   scored.sort((a, b) => b.matchScore - a.matchScore);
-  return scored.slice(0, limit);
+  return scored;
+}
+
+/** Top-N convenience wrapper over getRankedRecommendations (kept for backward compatibility). */
+async function getRecommendationsForUser(userId, { limit = 20, ...filters } = {}) {
+  const ranked = await getRankedRecommendations(userId, filters);
+  return ranked.slice(0, limit);
 }
 
 function stripJoinTables({ ideaSkills, ideaInterests, ...idea }) {
   return idea;
 }
 
-module.exports = { getRecommendationsForUser, BUDGET_RANGES, DIFFICULTY_RANK };
+module.exports = { getRecommendationsForUser, getRankedRecommendations, BUDGET_RANGES, DIFFICULTY_RANK };

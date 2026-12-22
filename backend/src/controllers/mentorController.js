@@ -31,25 +31,31 @@ const applyAsMentor = asyncHandler(async (req, res) => {
  * Public directory — only APPROVED mentors are listed.
  */
 const listMentors = asyncHandler(async (req, res) => {
-  const { skillId, page = 1, limit = 20 } = req.query;
+  const { skillId, page, limit } = req.query;
 
   const where = {
     status: 'APPROVED',
     ...(skillId ? { expertise: { some: { skillId } } } : {}),
   };
 
-  const mentors = await prisma.mentorProfile.findMany({
-    where,
-    skip: (Number(page) - 1) * Number(limit),
-    take: Number(limit),
-    include: {
-      user: { select: { id: true, name: true, avatarUrl: true } },
-      expertise: { include: { skill: true } },
-    },
-    orderBy: { yearsExperience: 'desc' },
-  });
+  const [mentors, total] = await Promise.all([
+    prisma.mentorProfile.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        user: { select: { id: true, name: true, avatarUrl: true } },
+        expertise: { include: { skill: true } },
+      },
+      orderBy: { yearsExperience: 'desc' },
+    }),
+    prisma.mentorProfile.count({ where }),
+  ]);
 
-  res.status(200).json({ success: true, data: { mentors } });
+  res.status(200).json({
+    success: true,
+    data: { mentors, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } },
+  });
 });
 
 /**

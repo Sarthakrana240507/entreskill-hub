@@ -7,6 +7,17 @@ gives them a phased launch roadmap, curates learning resources, and connects the
 This repository contains the complete, working implementation: a Next.js frontend, an Express.js + PostgreSQL backend,
 an automated test suite, and full project documentation.
 
+## Live Deployment
+
+| Part | URL |
+| --- | --- |
+| Frontend (Vercel) | https://frontend-ashen-tau-12.vercel.app/ |
+| Backend API (Render) | https://entreskill-hub-api-mqlt.onrender.com/api/v1 |
+| Source (GitHub) | https://github.com/Sarthakrana240507/entreskill-hub |
+
+The backend redeploys automatically from `main`. The frontend is deployed to the Vercel project `frontend`
+(see `docs/` for deployment steps).
+
 ## Project Structure
 
 ```

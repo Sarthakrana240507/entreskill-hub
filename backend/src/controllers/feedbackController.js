@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
+const { NotFoundError } = require('../utils/errors');
 
 /**
  * POST /api/v1/feedback
@@ -33,10 +34,14 @@ const listMyNotifications = asyncHandler(async (req, res) => {
  * PATCH /api/v1/notifications/:id/read
  */
 const markNotificationRead = asyncHandler(async (req, res) => {
-  const notification = await prisma.notification.update({
-    where: { id: req.params.id },
+  // Scoped to the caller: someone else's notification is indistinguishable from a missing one.
+  const { count } = await prisma.notification.updateMany({
+    where: { id: req.params.id, userId: req.user.id },
     data: { isRead: true },
   });
+  if (count === 0) throw new NotFoundError('Notification not found');
+
+  const notification = await prisma.notification.findUnique({ where: { id: req.params.id } });
   res.status(200).json({ success: true, data: { notification } });
 });
 

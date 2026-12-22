@@ -51,7 +51,8 @@ function errorHandler(err, req, res, next) {
     },
   };
 
-  if (!config.isProduction && statusCode >= 500) {
+  // Stack traces only when explicitly running in development — never for an unset/unknown NODE_ENV.
+  if (config.env === 'development' && statusCode >= 500) {
     body.error.stack = err.stack;
   }
 

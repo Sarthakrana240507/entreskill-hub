@@ -205,6 +205,28 @@ Verification (local test DB): lint 0 warnings · 48/48 tests pass (28 pre-existi
 
 ---
 
+## 5b. Phase 2 status — Authentication & security (completed)
+
+| Finding | Status | What was done |
+|---|---|---|
+| A2 role self-escalation | ✅ Fixed | `role` removed from the register schema and controller; accounts are always `USER` (a client-sent `role` is ignored). |
+| A3 mentor approval never granted role | ✅ Fixed | Approve → `MENTOR`; reject → `USER`; `ADMIN` never altered; approval, role change, audit log and notification are one transaction. |
+| A4 notification IDOR | ✅ Fixed | Update is scoped to `userId`; foreign/missing id → 404 with no data leaked. |
+| A5 stale privileges | ✅ Fixed | `authenticate`/`attachUserIfPresent` read `role` + `isActive` from the DB on every request; forged role claims, deleted and deactivated users are rejected immediately; real DB failures surface as 500, not a fake 401. Deactivation also revokes refresh tokens; admins can't deactivate themselves. |
+| A6 refresh lifecycle | ✅ Fixed | Expiry taken from the signed JWT (`exp`); reuse of a rotated token revokes the user's whole session family; concurrent-replay-safe rotation; expired rows purged at login. |
+| D1 raw refresh tokens in DB | ✅ Fixed | Migration `hash_refresh_tokens` stores SHA-256 only; existing rows converted in place (verified on a legacy row) so live sessions survive. |
+| A8 rate limiting | ✅ Fixed | Blanket `/auth` limiter replaced: login limits **failed** attempts only (10/15 min), register 20/h; both env-configurable. |
+| A10 shared-password seed accounts | ✅ Fixed | Production seed loads the catalog only; demo accounts require explicit `ALLOW_DEMO_SEED=true`; real admin via `SEED_ADMIN_EMAIL/PASSWORD` (≥12 chars). Verified on a scratch DB. **You still need to check the Neon DB (see §7).** |
+| A11 public API docs | ✅ Fixed | `/api-docs` is off in production unless `ENABLE_API_DOCS=true`. |
+| B12 log leakage | ✅ Fixed | Logger redacts JWTs, bcrypt hashes, `Bearer` values and password/token fields; stack traces are returned only when `NODE_ENV=development`. |
+| Login hardening (new) | ✅ Added | Constant-time comparison for unknown emails; deactivated status is revealed only after a correct password; password length caps (bcrypt 72-byte limit); change-password must differ from the old one. |
+| A9 email verification | ⏭ Documented limitation | Needs an email provider/credentials from you. |
+| CORS / headers | ✅ Verified | Helmet headers (nosniff, frame, HSTS), no `x-powered-by`, CORS allow-list with credentials, 1 MB body cap, malformed JSON → clean 4xx. |
+
+Verification: lint clean · 107/107 tests (48 prior + 59 new, incl. a 20-endpoint × 4-identity role matrix) · mutation checks: re-introducing the A2, A4, A5 and A6 holes each turns the new tests red · migration applied to a DB containing a legacy token row and converted it to the correct SHA-256 · `prisma migrate diff` shows no drift.
+
+---
+
 ## 6. Frontend ↔ backend integration map (static check)
 
 All ~32 frontend API call sites resolve to **existing** backend routes with matching methods:

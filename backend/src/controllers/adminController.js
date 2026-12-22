@@ -79,11 +79,21 @@ const setUserActiveStatus = asyncHandler(async (req, res) => {
   const { isActive } = req.body;
   if (typeof isActive !== 'boolean') throw new BadRequestError('isActive must be a boolean');
 
+  if (!isActive && req.params.id === req.user.id) {
+    throw new BadRequestError('You cannot deactivate your own account');
+  }
+
   const user = await prisma.user.update({
     where: { id: req.params.id },
     data: { isActive },
     select: { id: true, name: true, email: true, isActive: true },
   });
+
+  // End every existing session of a deactivated account (access tokens are also rejected
+  // immediately, because authentication re-checks isActive on each request).
+  if (!isActive) {
+    await prisma.refreshToken.updateMany({ where: { userId: user.id, revoked: false }, data: { revoked: true } });
+  }
 
   await prisma.auditLog.create({
     data: { actorId: req.user.id, action: isActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER', targetType: 'USER', targetId: user.id },

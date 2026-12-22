@@ -11,7 +11,7 @@ const prisma = require('./config/prisma');
 const logger = require('./config/logger');
 const swaggerSpec = require('./config/swagger');
 const routes = require('./routes');
-const { apiLimiter, authLimiter } = require('./middleware/rateLimiter');
+const { apiLimiter } = require('./middleware/rateLimiter');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -53,11 +53,12 @@ app.get('/health/ready', async (req, res) => {
 });
 
 // --- API documentation ---
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'EntreSkill Hub API Docs' }));
-app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+if (config.enableApiDocs) {
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'EntreSkill Hub API Docs' }));
+  app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+}
 
 // --- Rate limiting ---
-app.use('/api/v1/auth', authLimiter);
 app.use('/api/v1', apiLimiter);
 
 // --- Versioned API routes ---

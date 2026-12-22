@@ -5,33 +5,11 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const SALT_ROUNDS = 12;
 
-async function main() {
-  console.log('Seeding database...');
-
-  // ---- Skills ----
-  const skillData = [
-    { name: 'Tailoring & Stitching', category: 'Apparel' },
-    { name: 'Embroidery', category: 'Craft' },
-    { name: 'Baking', category: 'Food' },
-    { name: 'Home Cooking', category: 'Food' },
-    { name: 'Mobile Repair', category: 'Repair' },
-    { name: 'Graphic Design', category: 'Digital' },
-    { name: 'Social Media Management', category: 'Digital' },
-    { name: 'Candle & Soap Making', category: 'Craft' },
-  ];
-  const skills = {};
-  for (const s of skillData) {
-    skills[s.name] = await prisma.skill.upsert({ where: { name: s.name }, create: s, update: {} });
-  }
-
-  // ---- Interests ----
-  const interestNames = ['Working from home', 'Selling online', 'Working with hands', 'Helping the local community', 'Flexible hours'];
-  const interests = {};
-  for (const name of interestNames) {
-    interests[name] = await prisma.interest.upsert({ where: { name }, create: { name }, update: {} });
-  }
-
-  // ---- Users ----
+/**
+ * Demo accounts (admin / mentor / learner) share a publicly documented password,
+ * so they are NEVER created in production unless ALLOW_DEMO_SEED=true is set explicitly.
+ */
+async function seedDemoAccounts(skills, interests) {
   const passwordHash = await bcrypt.hash('Password1', SALT_ROUNDS);
 
   const admin = await prisma.user.upsert({
@@ -82,6 +60,65 @@ async function main() {
     },
     update: {},
   });
+
+  return { admin, mentorUser, demoUser };
+}
+
+/** Production-safe admin bootstrap: credentials come from the environment, never from source. */
+async function seedConfiguredAdmin() {
+  const email = (process.env.SEED_ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD || '';
+  if (!email || !password) return null;
+  if (password.length < 12) throw new Error('SEED_ADMIN_PASSWORD must be at least 12 characters.');
+
+  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  return prisma.user.upsert({
+    where: { email },
+    create: { name: process.env.SEED_ADMIN_NAME || 'Platform Admin', email, passwordHash, role: 'ADMIN', isEmailVerified: true },
+    update: {},
+  });
+}
+
+async function main() {
+  console.log('Seeding database...');
+
+  // ---- Skills ----
+  const skillData = [
+    { name: 'Tailoring & Stitching', category: 'Apparel' },
+    { name: 'Embroidery', category: 'Craft' },
+    { name: 'Baking', category: 'Food' },
+    { name: 'Home Cooking', category: 'Food' },
+    { name: 'Mobile Repair', category: 'Repair' },
+    { name: 'Graphic Design', category: 'Digital' },
+    { name: 'Social Media Management', category: 'Digital' },
+    { name: 'Candle & Soap Making', category: 'Craft' },
+  ];
+  const skills = {};
+  for (const s of skillData) {
+    skills[s.name] = await prisma.skill.upsert({ where: { name: s.name }, create: s, update: {} });
+  }
+
+  // ---- Interests ----
+  const interestNames = ['Working from home', 'Selling online', 'Working with hands', 'Helping the local community', 'Flexible hours'];
+  const interests = {};
+  for (const name of interestNames) {
+    interests[name] = await prisma.interest.upsert({ where: { name }, create: { name }, update: {} });
+  }
+
+  // ---- Users ----
+  const isProduction = process.env.NODE_ENV === 'production';
+  const seedDemo = !isProduction || process.env.ALLOW_DEMO_SEED === 'true';
+
+  let admin = null;
+  let mentorUser = null;
+  let demoUser = null;
+  if (seedDemo) {
+    ({ admin, mentorUser, demoUser } = await seedDemoAccounts(skills, interests));
+  } else {
+    console.log('Production environment: skipping demo accounts (set ALLOW_DEMO_SEED=true to override).');
+    admin = await seedConfiguredAdmin();
+    console.log(admin ? `Admin account ensured for ${admin.email}.` : 'No SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD set: no admin created.');
+  }
 
   // ---- Business Ideas ----
   const ideasData = [
@@ -163,7 +200,7 @@ async function main() {
       where: { slug: idea.slug },
       create: {
         ...fields,
-        createdById: admin.id,
+        createdById: admin ? admin.id : null,
         ideaSkills: { create: skillKeys.map((s) => ({ skillId: skills[s.key].id, weight: s.weight })) },
         ideaInterests: { create: interestKeys.map((k) => ({ interestId: interests[k].id })) },
       },
@@ -203,7 +240,7 @@ async function main() {
       url: 'https://www.sba.gov/business-guide/plan-your-business/calculate-your-startup-costs',
       description: 'A simple checklist for setting your first price list as a home tailor.',
       businessIdeaId: firstIdea.id,
-      uploadedById: mentorUser.id,
+      uploadedById: mentorUser ? mentorUser.id : null,
       status: 'APPROVED',
     },
     update: {},
@@ -211,7 +248,7 @@ async function main() {
 
   // ---- Sample roadmap progress for demo user ----
   const tailoringRoadmap = await prisma.roadmap.findUnique({ where: { businessIdeaId: firstIdea.id }, include: { steps: true } });
-  await prisma.userRoadmap.upsert({
+  if (demoUser) await prisma.userRoadmap.upsert({
     where: { userId_roadmapId: { userId: demoUser.id, roadmapId: tailoringRoadmap.id } },
     create: {
       userId: demoUser.id,
@@ -226,11 +263,13 @@ async function main() {
   });
 
   console.log('Seed complete.');
-  console.log('---');
-  console.log('Demo accounts (password for all: Password1):');
-  console.log('  Admin:  admin@entreskillhub.com');
-  console.log('  Mentor: mentor@entreskillhub.com');
-  console.log('  User:   user@entreskillhub.com');
+  if (demoUser) {
+    console.log('---');
+    console.log('Demo accounts (password for all: Password1) — for local development only:');
+    console.log('  Admin:  admin@entreskillhub.com');
+    console.log('  Mentor: mentor@entreskillhub.com');
+    console.log('  User:   user@entreskillhub.com');
+  }
 }
 
 main()

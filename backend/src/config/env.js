@@ -41,7 +41,14 @@ const config = {
   rateLimit: {
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
     max: parseInt(process.env.RATE_LIMIT_MAX || '200', 10),
+    // Failed login attempts allowed per IP per 15 min (successful logins don't count).
+    loginMax: parseInt(process.env.AUTH_LOGIN_MAX || '10', 10),
+    // Account creations allowed per IP per hour.
+    registerMax: parseInt(process.env.AUTH_REGISTER_MAX || '20', 10),
   },
+
+  // Swagger UI exposes the full API surface; off in production unless explicitly enabled.
+  enableApiDocs: process.env.ENABLE_API_DOCS ? process.env.ENABLE_API_DOCS === 'true' : process.env.NODE_ENV !== 'production',
 };
 
 module.exports = config;

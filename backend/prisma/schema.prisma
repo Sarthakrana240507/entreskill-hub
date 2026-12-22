@@ -108,7 +108,7 @@ model User {
 
 model RefreshToken {
   id          String   @id @default(uuid())
-  token       String   @unique
+  tokenHash   String   @unique // SHA-256 (hex) of the refresh JWT; the raw token is never stored
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt   DateTime
@@ -116,6 +116,7 @@ model RefreshToken {
   createdAt   DateTime @default(now())
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("refresh_tokens")
 }
 

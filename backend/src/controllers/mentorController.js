@@ -91,28 +91,40 @@ const listPendingApplications = asyncHandler(async (req, res) => {
 const reviewMentorApplication = asyncHandler(async (req, res) => {
   const { status, rejectionReason } = req.body;
 
-  const mentor = await prisma.mentorProfile.update({
-    where: { id: req.params.id },
-    data: {
-      status,
-      verifiedAt: status === 'APPROVED' ? new Date() : null,
-      rejectionReason: status === 'REJECTED' ? rejectionReason : null,
-    },
-  });
+  // Approval, the role change, the audit entry and the notification succeed or fail together.
+  const mentor = await prisma.$transaction(async (tx) => {
+    const updated = await tx.mentorProfile.update({
+      where: { id: req.params.id },
+      data: {
+        status,
+        verifiedAt: status === 'APPROVED' ? new Date() : null,
+        rejectionReason: status === 'REJECTED' ? rejectionReason : null,
+      },
+    });
 
-  await prisma.auditLog.create({
-    data: { actorId: req.user.id, action: `MENTOR_${status}`, targetType: 'MENTOR_PROFILE', targetId: mentor.id },
-  });
+    // The MENTOR role is granted by approval and removed by rejection. Admin accounts
+    // are never touched. (Auth reads the role from the DB per request, so it applies at once.)
+    const owner = await tx.user.findUnique({ where: { id: updated.userId }, select: { role: true } });
+    if (owner && owner.role !== 'ADMIN') {
+      await tx.user.update({ where: { id: updated.userId }, data: { role: status === 'APPROVED' ? 'MENTOR' : 'USER' } });
+    }
 
-  await prisma.notification.create({
-    data: {
-      userId: mentor.userId,
-      title: status === 'APPROVED' ? 'Mentor application approved' : 'Mentor application update',
-      body:
-        status === 'APPROVED'
-          ? 'Congratulations! Your mentor application has been approved. You can now appear in the mentor directory.'
-          : `Your mentor application was not approved. Reason: ${rejectionReason || 'Not specified'}`,
-    },
+    await tx.auditLog.create({
+      data: { actorId: req.user.id, action: `MENTOR_${status}`, targetType: 'MENTOR_PROFILE', targetId: updated.id },
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: updated.userId,
+        title: status === 'APPROVED' ? 'Mentor application approved' : 'Mentor application update',
+        body:
+          status === 'APPROVED'
+            ? 'Congratulations! Your mentor application has been approved. You can now appear in the mentor directory.'
+            : `Your mentor application was not approved. Reason: ${rejectionReason || 'Not specified'}`,
+      },
+    });
+
+    return updated;
   });
 
   res.status(200).json({ success: true, data: { mentor } });

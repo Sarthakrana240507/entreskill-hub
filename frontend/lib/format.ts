@@ -9,3 +9,9 @@ export function localInputValue(minutesFromNow = 0): string {
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 16);
 }
+
+/** "MENTOR_APPROVED" -> "Mentor approved", "BUSINESS_IDEA" -> "Business idea". */
+export function humanize(code: string): string {
+  const text = code.replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

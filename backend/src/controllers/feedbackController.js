@@ -1,6 +1,6 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
-const { NotFoundError } = require('../utils/errors');
+const { NotFoundError, BadRequestError, ConflictError } = require('../utils/errors');
 
 /**
  * POST /api/v1/feedback
@@ -10,10 +10,33 @@ const submitFeedback = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: { feedback } });
 });
 
+// What a report can point at. `MENTOR` means a mentor profile id, like everywhere else in the API.
+const REPORTABLE = {
+  USER: (id) => prisma.user.findUnique({ where: { id }, select: { id: true } }),
+  MENTOR: (id) => prisma.mentorProfile.findUnique({ where: { id }, select: { id: true, userId: true } }),
+  RESOURCE: (id) => prisma.resource.findUnique({ where: { id }, select: { id: true } }),
+  QUESTION: (id) => prisma.question.findUnique({ where: { id }, select: { id: true } }),
+};
+
 /**
- * POST /api/v1/reports
+ * POST /api/v1/reports — the item must exist, cannot be yourself, and the same item cannot be
+ * reported again by you while an earlier report of yours is still open or in review.
  */
 const submitReport = asyncHandler(async (req, res) => {
+  const { targetType, targetId } = req.body;
+
+  const target = await REPORTABLE[targetType](targetId);
+  if (!target) throw new NotFoundError('The item you are reporting was not found');
+  if ((targetType === 'USER' && target.id === req.user.id) || (targetType === 'MENTOR' && target.userId === req.user.id)) {
+    throw new BadRequestError('You cannot report yourself');
+  }
+
+  const duplicate = await prisma.report.findFirst({
+    where: { filedById: req.user.id, targetType, targetId, status: { in: ['OPEN', 'IN_REVIEW'] } },
+    select: { id: true },
+  });
+  if (duplicate) throw new ConflictError('You have already reported this. An admin will look at it soon');
+
   const report = await prisma.report.create({ data: { filedById: req.user.id, ...req.body } });
   res.status(201).json({ success: true, data: { report } });
 });

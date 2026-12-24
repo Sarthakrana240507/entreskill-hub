@@ -7,6 +7,7 @@ import { Card, Pill, StampBadge } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import StatusBadge from "@/components/mentors/StatusBadge";
+import ReportButton from "@/components/ReportButton";
 import type { Resource } from "@/lib/types";
 import { Video, FileText, ListChecks, Check } from "lucide-react";
 
@@ -86,7 +87,7 @@ export default function ResourcesPage() {
               const Icon = config.icon;
               const canComplete = Boolean(user) && r.status === "APPROVED";
               return (
-                <Card key={r.id} className="flex items-center gap-4">
+                <Card key={r.id} className="flex flex-wrap items-center gap-4">
                   <Icon size={22} className={config.color} aria-hidden />
                   <a href={r.url} target="_blank" rel="noopener noreferrer" className="flex-1 hover:underline">
                     <h3 className="font-display text-base font-semibold text-ink">{r.title}</h3>
@@ -105,6 +106,11 @@ export default function ResourcesPage() {
                         </Button>
                       ))}
                   </div>
+                  {r.status === "APPROVED" && (
+                    <div className="basis-full pl-[38px]">
+                      <ReportButton targetType="RESOURCE" targetId={r.id} subject={`the resource "${r.title}"`} />
+                    </div>
+                  )}
                 </Card>
               );
             })

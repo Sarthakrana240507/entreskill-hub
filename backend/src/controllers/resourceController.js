@@ -1,6 +1,7 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError, ForbiddenError } = require('../utils/errors');
+const { recordAudit } = require('../utils/audit');
 
 /**
  * Which resources the caller may see:
@@ -72,6 +73,14 @@ const createResource = asyncHandler(async (req, res) => {
     data: { ...req.body, uploadedById: req.user.id, status },
   });
 
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'RESOURCE_CREATED',
+    targetType: 'RESOURCE',
+    targetId: resource.id,
+    metadata: { title: resource.title, status },
+  });
+
   res.status(201).json({ success: true, data: { resource } });
 });
 
@@ -86,8 +95,12 @@ const reviewResource = asyncHandler(async (req, res) => {
     data: { status },
   });
 
-  await prisma.auditLog.create({
-    data: { actorId: req.user.id, action: `RESOURCE_${status}`, targetType: 'RESOURCE', targetId: resource.id },
+  await recordAudit({
+    actorId: req.user.id,
+    action: `RESOURCE_${status}`,
+    targetType: 'RESOURCE',
+    targetId: resource.id,
+    metadata: { title: resource.title },
   });
 
   // Tell the uploader what happened to their submission (not when they reviewed their own).
@@ -119,6 +132,13 @@ const deleteResource = asyncHandler(async (req, res) => {
   }
 
   await prisma.resource.delete({ where: { id: req.params.id } });
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'RESOURCE_DELETED',
+    targetType: 'RESOURCE',
+    targetId: resource.id,
+    metadata: { title: resource.title },
+  });
   res.status(200).json({ success: true, data: { message: 'Resource deleted' } });
 });
 

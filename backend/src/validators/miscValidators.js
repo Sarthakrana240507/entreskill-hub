@@ -93,7 +93,25 @@ const adminUserQuerySchema = z.object({
 });
 
 const adminReportQuerySchema = z.object({
+  ...paginationFields,
   status: z.enum(['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED']).optional(),
+});
+
+const auditLogQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+    action: z.string().trim().min(1).max(60).optional(),
+    targetType: z.string().trim().min(1).max(40).optional(),
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: '"from" must not be after "to"', path: ['from'] });
+
+const adminFeedbackQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
 });
 
 const reportReviewSchema = z.object({
@@ -118,4 +136,6 @@ module.exports = {
   mentorQuerySchema,
   adminUserQuerySchema,
   adminReportQuerySchema,
+  auditLogQuerySchema,
+  adminFeedbackQuerySchema,
 };

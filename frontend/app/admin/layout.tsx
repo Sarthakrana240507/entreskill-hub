@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRequireAuth } from "@/lib/useRequireAuth";
-import { LayoutDashboard, Users, Award, FileCheck, Flag, Lightbulb } from "lucide-react";
+import { LayoutDashboard, Users, Award, FileCheck, Flag, Lightbulb, ScrollText, MessageSquare } from "lucide-react";
 import clsx from "clsx";
 
 const navItems = [
@@ -13,6 +13,8 @@ const navItems = [
   { href: "/admin/resources", label: "Content", icon: FileCheck },
   { href: "/admin/ideas", label: "Business Ideas", icon: Lightbulb },
   { href: "/admin/reports", label: "Reports", icon: Flag },
+  { href: "/admin/feedback", label: "Feedback", icon: MessageSquare },
+  { href: "/admin/audit", label: "Audit Log", icon: ScrollText },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

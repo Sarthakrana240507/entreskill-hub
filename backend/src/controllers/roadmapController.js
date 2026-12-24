@@ -1,6 +1,7 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError, ConflictError } = require('../utils/errors');
+const { recordAudit } = require('../utils/audit');
 
 // Offset used to move existing steps out of the way of the (roadmapId, order)
 // unique constraint while steps are being re-ordered inside a transaction.
@@ -55,6 +56,14 @@ const createRoadmap = asyncHandler(async (req, res) => {
       steps: { create: steps.map(({ id: _id, ...step }) => step) },
     },
     include: { steps: { orderBy: { order: 'asc' } } },
+  });
+
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'ROADMAP_CREATED',
+    targetType: 'ROADMAP',
+    targetId: roadmap.id,
+    metadata: { title: roadmap.title, steps: roadmap.steps.length },
   });
 
   res.status(201).json({ success: true, data: { roadmap } });
@@ -119,6 +128,14 @@ const updateRoadmap = asyncHandler(async (req, res) => {
     }
 
     return tx.roadmap.findUnique({ where: { id: roadmapId }, include: { steps: { orderBy: { order: 'asc' } } } });
+  });
+
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'ROADMAP_UPDATED',
+    targetType: 'ROADMAP',
+    targetId: roadmap.id,
+    metadata: { title: roadmap.title, steps: roadmap.steps.length },
   });
 
   res.status(200).json({ success: true, data: { roadmap } });

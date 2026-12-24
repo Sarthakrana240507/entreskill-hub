@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "phase5": "node phase5-mentorship.mjs"
+    "phase5": "node phase5-mentorship.mjs",
+    "phase6": "node phase6-admin.mjs",
+    "all": "node phase5-mentorship.mjs && node phase6-admin.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.49.0"

@@ -24,6 +24,7 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/register" className="text-ink-soft hover:text-marigold">Create an Account</Link></li>
               <li><Link href="/mentors/apply" className="text-ink-soft hover:text-marigold">Become a Mentor</Link></li>
+              <li><Link href="/feedback" className="text-ink-soft hover:text-marigold">Send Feedback</Link></li>
             </ul>
           </div>
           <div>

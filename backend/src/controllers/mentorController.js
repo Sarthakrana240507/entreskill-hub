@@ -1,6 +1,7 @@
 const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError, ConflictError, ForbiddenError, BadRequestError } = require('../utils/errors');
+const { recordAudit } = require('../utils/audit');
 
 /**
  * POST /api/v1/mentors/apply
@@ -178,15 +179,16 @@ const reviewMentorApplication = asyncHandler(async (req, res) => {
       await tx.user.update({ where: { id: updated.userId }, data: { role: status === 'APPROVED' ? 'MENTOR' : 'USER' } });
     }
 
-    await tx.auditLog.create({
-      data: {
+    await recordAudit(
+      {
         actorId: req.user.id,
         action: `MENTOR_${status}`,
         targetType: 'MENTOR_PROFILE',
         targetId: updated.id,
         metadata: rejectionReason ? { reason: rejectionReason } : undefined,
       },
-    });
+      tx
+    );
 
     const note = REVIEW_NOTIFICATIONS[status];
     await tx.notification.create({

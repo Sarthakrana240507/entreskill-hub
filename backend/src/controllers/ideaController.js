@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError } = require('../utils/errors');
 const { getRankedRecommendations } = require('../utils/recommendationEngine');
+const { recordAudit } = require('../utils/audit');
 
 function slugify(title) {
   return title
@@ -113,6 +114,14 @@ const createIdea = asyncHandler(async (req, res) => {
     include: { ideaSkills: true, ideaInterests: true },
   });
 
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'IDEA_CREATED',
+    targetType: 'BUSINESS_IDEA',
+    targetId: idea.id,
+    metadata: { title: idea.title, published: idea.isPublished },
+  });
+
   res.status(201).json({ success: true, data: { idea } });
 });
 
@@ -146,6 +155,15 @@ const updateIdea = asyncHandler(async (req, res) => {
     return tx.businessIdea.findUnique({ where: { id: updated.id }, include: { ideaSkills: true, ideaInterests: true } });
   });
 
+  const changed = [...Object.keys(fields), ...(Array.isArray(skillIds) ? ['skills'] : []), ...(Array.isArray(interestIds) ? ['interests'] : [])];
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'IDEA_UPDATED',
+    targetType: 'BUSINESS_IDEA',
+    targetId: idea.id,
+    metadata: { title: idea.title, changed, published: idea.isPublished },
+  });
+
   res.status(200).json({ success: true, data: { idea } });
 });
 
@@ -153,7 +171,17 @@ const updateIdea = asyncHandler(async (req, res) => {
  * DELETE /api/v1/ideas/:id — Admin only
  */
 const deleteIdea = asyncHandler(async (req, res) => {
-  await prisma.businessIdea.delete({ where: { id: req.params.id } });
+  const idea = await prisma.businessIdea.findUnique({ where: { id: req.params.id }, select: { id: true, title: true } });
+  if (!idea) throw new NotFoundError('Business idea not found');
+
+  await prisma.businessIdea.delete({ where: { id: idea.id } });
+  await recordAudit({
+    actorId: req.user.id,
+    action: 'IDEA_DELETED',
+    targetType: 'BUSINESS_IDEA',
+    targetId: idea.id,
+    metadata: { title: idea.title },
+  });
   res.status(200).json({ success: true, data: { message: 'Business idea deleted' } });
 });
 

@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Card, Pill, StampBadge } from "@/components/ui/Card";
 import ButtonLink from "@/components/ui/ButtonLink";
 import MentorContactPanel from "@/components/mentors/MentorContactPanel";
+import ReportButton from "@/components/ReportButton";
 import type { MentorProfile } from "@/lib/types";
 import { Award } from "lucide-react";
 
@@ -69,7 +70,12 @@ export default function MentorsPage() {
                 ) : user.id === mentor.user.id ? (
                   <p className="mt-5 border-t border-paper-line pt-4 text-sm text-ink-soft">This is your own mentor profile.</p>
                 ) : user.role === "ADMIN" ? null : (
-                  <MentorContactPanel mentorId={mentor.id} mentorName={mentor.user.name} />
+                  <>
+                    <MentorContactPanel mentorId={mentor.id} mentorName={mentor.user.name} />
+                    <div className="mt-3">
+                      <ReportButton targetType="MENTOR" targetId={mentor.id} subject={mentor.user.name} />
+                    </div>
+                  </>
                 )}
               </Card>
             ))

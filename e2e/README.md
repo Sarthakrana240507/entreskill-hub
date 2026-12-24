@@ -19,16 +19,17 @@ NEXT_PUBLIC_API_URL=http://localhost:5099/api/v1 npm run build && npx next start
 # 3. The checks (needs Chrome; playwright-core is only used here)
 cd e2e
 npm install
-npm run phase5
+npm run phase5   # or: npm run phase6, npm run all
 ```
 
 `RATE_LIMIT_MAX=5000` is only for the run: three simulated people share one IP and the default is 200
 requests per 15 minutes per IP.
 
-Optional environment: `E2E_WEB`, `CHROME_PATH`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`.
+Optional environment: `E2E_WEB`, `E2E_API`, `CHROME_PATH`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`.
 
 ## Checks
 
 | Script | Covers |
 |---|---|
 | `phase5-mentorship.mjs` | Mentor application, rejection with reason, re-apply, approval, questions, session booking and transitions, notifications, resource upload and approval, completion, account changes, suspension and reinstatement, role guards (34 checks) |
+| `phase6-admin.mjs` | Feedback and report filing, overview figures against the API, report moderation (review, resolve with note, dismiss), feedback list and filter, user role filter / search / paging / confirmed deactivation, audit log filters and "since deleted" names, role guards (20 checks; two are skipped on a database with fewer than 21 users or no listed mentor) |

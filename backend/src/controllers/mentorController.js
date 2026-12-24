@@ -88,7 +88,7 @@ const listMentors = asyncHandler(async (req, res) => {
         user: { select: { id: true, name: true, avatarUrl: true } },
         expertise: { include: { skill: true } },
       },
-      orderBy: { yearsExperience: 'desc' },
+      orderBy: [{ yearsExperience: 'desc' }, { id: 'asc' }],
     }),
     prisma.mentorProfile.count({ where }),
   ]);
@@ -295,10 +295,14 @@ const answerQuestion = asyncHandler(async (req, res) => {
     throw new ForbiddenError('This question was directed at a different mentor');
   }
 
-  const updated = await prisma.question.update({
-    where: { id: req.params.id },
+  // Claim the question atomically: the first answer is final. A plain update let two mentors (or a double click)
+  // overwrite each other and send the asker a second "answered" notification.
+  const claimed = await prisma.question.updateMany({
+    where: { id: req.params.id, answer: null, OR: [{ mentorId: null }, { mentorId: mentorProfile.id }] },
     data: { answer: req.body.answer, answeredAt: new Date(), mentorId: mentorProfile.id },
   });
+  if (claimed.count === 0) throw new ConflictError('This question has already been answered');
+  const updated = await prisma.question.findUnique({ where: { id: req.params.id } });
 
   await prisma.notification.create({
     data: { userId: question.userId, title: 'Your question was answered', body: `"${question.title}" has a new answer.` },

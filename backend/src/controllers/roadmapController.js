@@ -17,6 +17,10 @@ function canViewRoadmap(roadmap, user) {
  * Safe for roadmaps with zero steps. Runs on `client` (a transaction or prisma).
  */
 async function recalculateUserRoadmap(client, userRoadmapId) {
+  // Serialise concurrent recalculations of one learner's roadmap. Without the row lock, two simultaneous step
+  // changes each count only their own uncommitted update and the later write can leave the percentage stale.
+  // The lock holder that goes last sees every earlier committed change. Only valid inside a transaction.
+  await client.$queryRaw`SELECT id FROM user_roadmaps WHERE id = ${userRoadmapId} FOR UPDATE`;
   const current = await client.userRoadmap.findUnique({ where: { id: userRoadmapId } });
   const steps = await client.userStepProgress.findMany({ where: { userRoadmapId } });
 
@@ -33,6 +37,41 @@ async function recalculateUserRoadmap(client, userRoadmapId) {
     where: { id: userRoadmapId },
     data: { progressPct, status, completedAt: status === 'COMPLETED' ? current.completedAt || new Date() : null },
   });
+}
+
+/**
+ * Recalculate every learner enrolled on one roadmap in a single statement (same rules as recalculateUserRoadmap).
+ * Looping per learner inside the edit transaction took four queries each and ran into the transaction time limit
+ * once a roadmap had a few hundred learners. Must run inside a transaction.
+ */
+async function recalculateRoadmapLearners(client, roadmapId) {
+  await client.$executeRaw`
+    UPDATE user_roadmaps AS ur
+    SET "progressPct" = c.pct,
+        "status" = c.new_status,
+        "completedAt" = CASE WHEN c.new_status = 'COMPLETED' THEN COALESCE(ur."completedAt", NOW()) ELSE NULL END,
+        "updatedAt" = NOW()
+    FROM (
+      SELECT t.id,
+             t.pct,
+             CASE
+               WHEN t.total > 0 AND t.pct = 100 THEN 'COMPLETED'
+               WHEN t.pct > 0 THEN 'IN_PROGRESS'
+               WHEN t.status = 'COMPLETED' THEN 'IN_PROGRESS'
+               ELSE t.status::text
+             END::"RoadmapStatus" AS new_status
+      FROM (
+        SELECT r.id, r.status,
+               COUNT(sp.id) AS total,
+               CASE WHEN COUNT(sp.id) = 0 THEN 0
+                    ELSE ROUND(100.0 * COUNT(sp.id) FILTER (WHERE sp."isComplete") / COUNT(sp.id))::int END AS pct
+        FROM user_roadmaps r
+        LEFT JOIN user_step_progress sp ON sp."userRoadmapId" = r.id
+        WHERE r."roadmapId" = ${roadmapId}
+        GROUP BY r.id, r.status
+      ) AS t
+    ) AS c
+    WHERE ur.id = c.id`;
 }
 
 /**
@@ -123,8 +162,7 @@ const updateRoadmap = asyncHandler(async (req, res) => {
         }
       }
 
-      const learners = await tx.userRoadmap.findMany({ where: { roadmapId }, select: { id: true } });
-      for (const l of learners) await recalculateUserRoadmap(tx, l.id);
+      await recalculateRoadmapLearners(tx, roadmapId);
     }
 
     return tx.roadmap.findUnique({ where: { id: roadmapId }, include: { steps: { orderBy: { order: 'asc' } } } });
@@ -165,17 +203,27 @@ const startRoadmap = asyncHandler(async (req, res) => {
   });
   if (!roadmap || !canViewRoadmap(roadmap, req.user)) throw new NotFoundError('Roadmap not found');
 
-  const userRoadmap = await prisma.userRoadmap.upsert({
-    where: { userId_roadmapId: { userId: req.user.id, roadmapId } },
-    create: {
-      userId: req.user.id,
-      roadmapId,
-      status: 'IN_PROGRESS',
-      stepProgress: { create: roadmap.steps.map((s) => ({ roadmapStepId: s.id })) },
-    },
-    update: {},
-    include: { stepProgress: true },
-  });
+  const include = { stepProgress: true };
+  const key = { userId_roadmapId: { userId: req.user.id, roadmapId } };
+
+  let userRoadmap = await prisma.userRoadmap.findUnique({ where: key, include });
+  if (!userRoadmap) {
+    try {
+      userRoadmap = await prisma.userRoadmap.create({
+        data: {
+          userId: req.user.id,
+          roadmapId,
+          status: 'IN_PROGRESS',
+          stepProgress: { create: roadmap.steps.map((s) => ({ roadmapStepId: s.id })) },
+        },
+        include,
+      });
+    } catch (err) {
+      if (err.code !== 'P2002') throw err;
+      // Another request (a double click, a second tab) started it a moment earlier: that one is the record.
+      userRoadmap = await prisma.userRoadmap.findUnique({ where: key, include });
+    }
+  }
 
   res.status(200).json({ success: true, data: { userRoadmap } });
 });

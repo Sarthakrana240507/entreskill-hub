@@ -1,8 +1,9 @@
 const { z } = require('zod');
+const { MAX_PAGE, MAX_ITEMS } = require('./common');
 
 
 const paginationFields = {
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 };
 
@@ -15,7 +16,7 @@ const createResourceSchema = z.object({
 });
 
 const resourceQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   type: z.enum(['VIDEO', 'ARTICLE', 'CHECKLIST']).optional(),
   businessIdeaId: z.string().uuid().optional(),
@@ -27,7 +28,7 @@ const mentorApplicationSchema = z.object({
   bio: z.string().trim().min(30).max(2000),
   yearsExperience: z.number().int().min(0).max(60),
   linkedinUrl: z.string().trim().url().optional(),
-  expertiseSkillIds: z.array(z.string().uuid()).min(1, 'Select at least one area of expertise'),
+  expertiseSkillIds: z.array(z.string().uuid()).min(1, 'Select at least one area of expertise').max(MAX_ITEMS),
 });
 
 const mentorReviewSchema = z
@@ -99,7 +100,7 @@ const adminReportQuerySchema = z.object({
 
 const auditLogQuerySchema = z
   .object({
-    page: z.coerce.number().int().min(1).default(1),
+    page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(25),
     action: z.string().trim().min(1).max(60).optional(),
     targetType: z.string().trim().min(1).max(40).optional(),
@@ -109,7 +110,7 @@ const auditLogQuerySchema = z
   .refine((q) => !q.from || !q.to || q.from <= q.to, { message: '"from" must not be after "to"', path: ['from'] });
 
 const adminFeedbackQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   rating: z.coerce.number().int().min(1).max(5).optional(),
 });

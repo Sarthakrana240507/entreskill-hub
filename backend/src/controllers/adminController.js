@@ -79,7 +79,7 @@ const listUsers = asyncHandler(async (req, res) => {
       skip: (page - 1) * limit,
       take: limit,
       select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     }),
     prisma.user.count({ where }),
   ]);
@@ -148,7 +148,7 @@ const listReports = asyncHandler(async (req, res) => {
     prisma.report.findMany({
       where,
       include: { filedBy: { select: { id: true, name: true, email: true } } },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),
@@ -211,7 +211,7 @@ const listAuditLogs = asyncHandler(async (req, res) => {
   const [logs, total, actions, targetTypes] = await Promise.all([
     prisma.auditLog.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
       include: { actor: { select: { id: true, name: true, email: true } } },
@@ -248,7 +248,7 @@ const listFeedback = asyncHandler(async (req, res) => {
     prisma.feedback.findMany({
       where,
       include: { user: { select: { id: true, name: true, email: true } } },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),

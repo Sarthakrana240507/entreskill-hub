@@ -95,6 +95,7 @@ async function getRankedRecommendations(userId, { category, difficulty, search }
   const ideas = await prisma.businessIdea.findMany({
     where,
     include: { ideaSkills: true, ideaInterests: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
   });
 
   // No profile yet -> return ideas unscored (e.g. newest first) so the
@@ -124,7 +125,8 @@ async function getRankedRecommendations(userId, { category, difficulty, search }
     };
   });
 
-  scored.sort((a, b) => b.matchScore - a.matchScore);
+  // Ties on score are broken by id so the order is the same on every request (stable paging).
+  scored.sort((a, b) => b.matchScore - a.matchScore || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return scored;
 }
 

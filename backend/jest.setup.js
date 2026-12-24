@@ -40,3 +40,7 @@ if (!/test/i.test(dbName)) fail(`database name "${dbName}" does not contain "tes
 
 process.env.DATABASE_URL = rawUrl;
 process.env.NODE_ENV = 'test';
+
+// Close each client connection instead of keeping it alive (Node's default): the tests open a short-lived
+// server per file and there is nothing to gain from reusing sockets. See jest.setupAfterEnv.js for the rest.
+require('http').globalAgent.keepAlive = false;

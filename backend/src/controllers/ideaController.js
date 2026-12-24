@@ -22,13 +22,27 @@ function canViewIdea(idea, user) {
  * Public listing with filters. If `recommended=true` and the caller is
  * authenticated, results are personalized and ranked by match score.
  */
+/**
+ * For a signed-in caller, mark which of these ideas they have saved (one query for the whole page).
+ * Visitors get the ideas unchanged. Without this the "Saved" state is lost whenever a list is reloaded.
+ */
+async function withBookmarkFlags(ideas, user) {
+  if (!user || ideas.length === 0) return ideas;
+  const saved = await prisma.bookmark.findMany({
+    where: { userId: user.id, businessIdeaId: { in: ideas.map((i) => i.id) } },
+    select: { businessIdeaId: true },
+  });
+  const savedIds = new Set(saved.map((b) => b.businessIdeaId));
+  return ideas.map((i) => ({ ...i, isBookmarked: savedIds.has(i.id) }));
+}
+
 const listIdeas = asyncHandler(async (req, res) => {
   const { page, limit, category, difficulty, search, recommended } = req.query;
 
   if (recommended && req.user) {
     const ranked = await getRankedRecommendations(req.user.id, { category, difficulty, search });
     const total = ranked.length;
-    const ideas = ranked.slice((page - 1) * limit, page * limit);
+    const ideas = await withBookmarkFlags(ranked.slice((page - 1) * limit, page * limit), req.user);
     return res.status(200).json({
       success: true,
       data: { ideas, pagination: { page, limit, total, totalPages: Math.ceil(total / limit), personalized: true } },
@@ -49,16 +63,17 @@ const listIdeas = asyncHandler(async (req, res) => {
       : {}),
   };
 
-  const [ideas, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     prisma.businessIdea.findMany({
       where,
       skip: (page - 1) * limit,
       take: limit,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       include: { ideaSkills: { include: { skill: true } } },
     }),
     prisma.businessIdea.count({ where }),
   ]);
+  const ideas = await withBookmarkFlags(rows, req.user);
 
   res.status(200).json({
     success: true,
@@ -194,16 +209,18 @@ const toggleBookmark = asyncHandler(async (req, res) => {
   const idea = await prisma.businessIdea.findUnique({ where: { id: ideaId } });
   if (!idea || !canViewIdea(idea, req.user)) throw new NotFoundError('Business idea not found');
 
-  const existing = await prisma.bookmark.findUnique({
-    where: { userId_businessIdeaId: { userId: req.user.id, businessIdeaId: ideaId } },
-  });
+  // Delete first and look at the count: a double-click sends two requests at once, and a read-then-write
+  // here made one of them fail with a duplicate-key or record-not-found error.
+  const removed = await prisma.bookmark.deleteMany({ where: { userId: req.user.id, businessIdeaId: ideaId } });
+  if (removed.count > 0) return res.status(200).json({ success: true, data: { bookmarked: false } });
 
-  if (existing) {
-    await prisma.bookmark.delete({ where: { id: existing.id } });
-    return res.status(200).json({ success: true, data: { bookmarked: false } });
+  try {
+    await prisma.bookmark.create({ data: { userId: req.user.id, businessIdeaId: ideaId } });
+  } catch (err) {
+    if (err.code !== 'P2002') throw err;
+    // A simultaneous request saved it first; the idea is bookmarked, which is what this caller wanted.
+    return res.status(200).json({ success: true, data: { bookmarked: true } });
   }
-
-  await prisma.bookmark.create({ data: { userId: req.user.id, businessIdeaId: ideaId } });
   res.status(201).json({ success: true, data: { bookmarked: true } });
 });
 

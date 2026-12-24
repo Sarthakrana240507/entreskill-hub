@@ -67,7 +67,7 @@ jobs:
           path: backend/coverage
 
   frontend:
-    name: Frontend — Lint, Type-check, Build
+    name: Frontend — Lint, Test, Build (type-checks)
     runs-on: ubuntu-latest
 
     defaults:
@@ -92,6 +92,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Component and route-guard tests
+        run: npm test
 
       - name: Build
         run: npm run build

@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { MAX_PAGE, MAX_ITEMS } = require('./common');
 
 const upsertProfileSchema = z.object({
   experienceLevel: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
@@ -13,12 +14,13 @@ const upsertProfileSchema = z.object({
         proficiency: z.number().int().min(1).max(5).default(1),
       })
     )
+    .max(MAX_ITEMS)
     .optional(),
-  interestIds: z.array(z.string().uuid()).optional(),
+  interestIds: z.array(z.string().uuid()).max(MAX_ITEMS).optional(),
 });
 
 const paginationSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 

@@ -18,10 +18,10 @@ async function resolveUser(token) {
   const payload = verifyAccessToken(token);
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, role: true, isActive: true },
+    select: { id: true, name: true, role: true, isActive: true },
   });
   if (!user || !user.isActive) return null;
-  return { id: user.id, role: user.role };
+  return { id: user.id, name: user.name, role: user.role };
 }
 
 /**

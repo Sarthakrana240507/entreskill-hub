@@ -3,25 +3,61 @@ const asyncHandler = require('../utils/asyncHandler');
 const { NotFoundError, ForbiddenError } = require('../utils/errors');
 
 /**
+ * Which resources the caller may see:
+ *  - anonymous users and learners: APPROVED only (a status filter is ignored);
+ *  - mentors: APPROVED plus their own uploads in any status (they can filter their own by status);
+ *  - admins: everything, optionally filtered by status.
+ */
+function visibilityFilter(user, status) {
+  if (user && user.role === 'ADMIN') return status ? { status } : {};
+  if (user && user.role === 'MENTOR') {
+    if (!status) return { OR: [{ status: 'APPROVED' }, { uploadedById: user.id }] };
+    if (status === 'APPROVED') return { status };
+    return { status, uploadedById: user.id };
+  }
+  return { status: 'APPROVED' };
+}
+
+/**
  * GET /api/v1/resources
- * Public users only ever see APPROVED resources; mentors/admins can filter by status.
+ * Signed-in callers also get `isComplete` on every resource.
  */
 const listResources = asyncHandler(async (req, res) => {
   const { page, limit, type, businessIdeaId, status } = req.query;
 
-  const isPrivileged = req.user && ['MENTOR', 'ADMIN'].includes(req.user.role);
   const where = {
-    ...(type ? { type } : {}),
-    ...(businessIdeaId ? { businessIdeaId } : {}),
-    status: isPrivileged && status ? status : 'APPROVED',
+    AND: [
+      visibilityFilter(req.user, status),
+      ...(type ? [{ type }] : []),
+      ...(businessIdeaId ? [{ businessIdeaId }] : []),
+    ],
   };
 
-  const [resources, total] = await Promise.all([
-    prisma.resource.findMany({ where, skip: (page - 1) * limit, take: limit, orderBy: { createdAt: 'desc' } }),
+  const [rows, total] = await Promise.all([
+    prisma.resource.findMany({
+      where,
+      include: { businessIdea: { select: { id: true, title: true } } },
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    }),
     prisma.resource.count({ where }),
   ]);
 
-  res.status(200).json({ success: true, data: { resources, pagination: { page, limit, total } } });
+  let resources = rows;
+  if (req.user && rows.length > 0) {
+    const done = await prisma.resourceProgress.findMany({
+      where: { userId: req.user.id, isComplete: true, resourceId: { in: rows.map((r) => r.id) } },
+      select: { resourceId: true },
+    });
+    const doneIds = new Set(done.map((d) => d.resourceId));
+    resources = rows.map((r) => ({ ...r, isComplete: doneIds.has(r.id) }));
+  }
+
+  res.status(200).json({
+    success: true,
+    data: { resources, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } },
+  });
 });
 
 /**
@@ -53,6 +89,20 @@ const reviewResource = asyncHandler(async (req, res) => {
   await prisma.auditLog.create({
     data: { actorId: req.user.id, action: `RESOURCE_${status}`, targetType: 'RESOURCE', targetId: resource.id },
   });
+
+  // Tell the uploader what happened to their submission (not when they reviewed their own).
+  if (resource.uploadedById && resource.uploadedById !== req.user.id) {
+    await prisma.notification.create({
+      data: {
+        userId: resource.uploadedById,
+        title: status === 'APPROVED' ? 'Resource approved' : 'Resource not approved',
+        body:
+          status === 'APPROVED'
+            ? `"${resource.title}" is now visible to learners.`
+            : `"${resource.title}" was not approved and will not be shown to learners.`,
+      },
+    });
+  }
 
   res.status(200).json({ success: true, data: { resource } });
 });

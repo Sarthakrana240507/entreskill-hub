@@ -1,0 +1,11 @@
+{
+  "name": "entreskill-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "phase5": "node phase5-mentorship.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

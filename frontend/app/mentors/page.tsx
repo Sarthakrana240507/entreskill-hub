@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, apiErrorMessage } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { Card, Pill, StampBadge } from "@/components/ui/Card";
 import ButtonLink from "@/components/ui/ButtonLink";
+import MentorContactPanel from "@/components/mentors/MentorContactPanel";
 import type { MentorProfile } from "@/lib/types";
 import { Award } from "lucide-react";
 
 export default function MentorsPage() {
+  const { user } = useAuth();
   const [mentors, setMentors] = useState<MentorProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,6 +62,15 @@ export default function MentorsPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   {mentor.expertise.map((e) => <Pill key={e.skill.id}>{e.skill.name}</Pill>)}
                 </div>
+                {!user ? (
+                  <p className="mt-5 border-t border-paper-line pt-4 text-sm text-ink-soft">
+                    <Link href="/login" className="font-medium text-marigold hover:underline">Log in</Link> to ask a question or request a session.
+                  </p>
+                ) : user.id === mentor.user.id ? (
+                  <p className="mt-5 border-t border-paper-line pt-4 text-sm text-ink-soft">This is your own mentor profile.</p>
+                ) : user.role === "ADMIN" ? null : (
+                  <MentorContactPanel mentorId={mentor.id} mentorName={mentor.user.name} />
+                )}
               </Card>
             ))
           )}

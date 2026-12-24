@@ -166,6 +166,18 @@ const getMe = asyncHandler(async (req, res) => {
 });
 
 /**
+ * PATCH /api/v1/auth/me — update basic account details (display name).
+ */
+const updateMe = asyncHandler(async (req, res) => {
+  const user = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { name: req.body.name },
+    include: { mentorProfile: true, skillProfile: true },
+  });
+  res.status(200).json({ success: true, data: { user: sanitizeUser(user) } });
+});
+
+/**
  * PATCH /api/v1/auth/change-password
  */
 const changePassword = asyncHandler(async (req, res) => {
@@ -186,4 +198,4 @@ const changePassword = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: { message: 'Password updated successfully. Please log in again.' } });
 });
 
-module.exports = { register, login, refresh, logout, getMe, changePassword };
+module.exports = { register, login, refresh, logout, getMe, updateMe, changePassword };

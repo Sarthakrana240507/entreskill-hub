@@ -130,7 +130,7 @@ describe('Phase 2 — authentication & authorization', () => {
       const profile = await prisma.mentorProfile.create({
         data: { userId: users.ADMIN.id, headline: 'Admin also applies', bio: 'x'.repeat(40), yearsExperience: 1, status: 'PENDING' },
       });
-      await request(app).patch(`/api/v1/mentors/${profile.id}/review`).set(auth('ADMIN')).send({ status: 'REJECTED' });
+      await request(app).patch(`/api/v1/mentors/${profile.id}/review`).set(auth('ADMIN')).send({ status: 'REJECTED', rejectionReason: 'Not needed' });
       expect((await prisma.user.findUnique({ where: { id: users.ADMIN.id } })).role).toBe('ADMIN');
       await prisma.mentorProfile.delete({ where: { id: profile.id } });
     });

@@ -1,5 +1,11 @@
 const { z } = require('zod');
 
+
+const paginationFields = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+};
+
 const createResourceSchema = z.object({
   title: z.string().trim().min(3).max(150),
   type: z.enum(['VIDEO', 'ARTICLE', 'CHECKLIST']),
@@ -24,9 +30,18 @@ const mentorApplicationSchema = z.object({
   expertiseSkillIds: z.array(z.string().uuid()).min(1, 'Select at least one area of expertise'),
 });
 
-const mentorReviewSchema = z.object({
-  status: z.enum(['APPROVED', 'REJECTED']),
-  rejectionReason: z.string().trim().max(500).optional(),
+const mentorReviewSchema = z
+  .object({
+    status: z.enum(['APPROVED', 'REJECTED', 'SUSPENDED']),
+    rejectionReason: z.string().trim().min(3, 'Please give a short reason').max(500).optional(),
+  })
+  .refine((d) => d.status === 'APPROVED' || Boolean(d.rejectionReason), {
+    message: 'A reason is required when rejecting or suspending a mentor',
+    path: ['rejectionReason'],
+  });
+
+const mentorApplicationsQuerySchema = z.object({
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']).default('PENDING'),
 });
 
 const questionSchema = z.object({
@@ -41,14 +56,13 @@ const answerSchema = z.object({
 
 const sessionRequestSchema = z.object({
   mentorId: z.string().uuid(),
-  scheduledAt: z.coerce.date(),
+  scheduledAt: z.coerce.date().refine((d) => d.getTime() > Date.now(), 'Session time must be in the future'),
   durationMin: z.number().int().min(15).max(180).default(30),
   notes: z.string().trim().max(500).optional(),
 });
 
 const sessionUpdateSchema = z.object({
   status: z.enum(['SCHEDULED', 'COMPLETED', 'CANCELLED']),
-  notes: z.string().trim().max(500).optional(),
 });
 
 const feedbackSchema = z.object({
@@ -66,11 +80,6 @@ const reportSchema = z.object({
 const resourceReviewSchema = z.object({
   status: z.enum(['APPROVED', 'REJECTED']),
 });
-
-const paginationFields = {
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-};
 
 const mentorQuerySchema = z.object({
   ...paginationFields,
@@ -105,6 +114,7 @@ module.exports = {
   reportSchema,
   reportReviewSchema,
   resourceReviewSchema,
+  mentorApplicationsQuerySchema,
   mentorQuerySchema,
   adminUserQuerySchema,
   adminReportQuerySchema,

@@ -22,12 +22,11 @@ const submitReport = asyncHandler(async (req, res) => {
  * GET /api/v1/notifications/mine
  */
 const listMyNotifications = asyncHandler(async (req, res) => {
-  const notifications = await prisma.notification.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-  res.status(200).json({ success: true, data: { notifications } });
+  const [notifications, unreadCount] = await Promise.all([
+    prisma.notification.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    prisma.notification.count({ where: { userId: req.user.id, isRead: false } }),
+  ]);
+  res.status(200).json({ success: true, data: { notifications, unreadCount } });
 });
 
 /**
@@ -45,4 +44,15 @@ const markNotificationRead = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: { notification } });
 });
 
-module.exports = { submitFeedback, submitReport, listMyNotifications, markNotificationRead };
+/**
+ * PATCH /api/v1/notifications/read-all — marks every unread notification of the caller as read
+ */
+const markAllNotificationsRead = asyncHandler(async (req, res) => {
+  const { count } = await prisma.notification.updateMany({
+    where: { userId: req.user.id, isRead: false },
+    data: { isRead: true },
+  });
+  res.status(200).json({ success: true, data: { updated: count } });
+});
+
+module.exports = { submitFeedback, submitReport, listMyNotifications, markNotificationRead, markAllNotificationsRead };

@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Button from "@/components/ui/Button";
 import ButtonLink from "@/components/ui/ButtonLink";
-import { useState } from "react";
-import { Menu, X, BookOpen } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { NOTIFICATIONS_CHANGED } from "@/lib/events";
+import { Menu, X, BookOpen, Bell } from "lucide-react";
 
 const navLinks = [
   { href: "/ideas", label: "Business Ideas" },
@@ -18,6 +20,38 @@ export default function Header() {
   const { user, logout, isLoading } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  // Unread badge: refresh on navigation, when notifications change elsewhere, and every few minutes
+  // while the tab is visible (the API rate limit is per IP, so background polling is kept light).
+  const userId = user?.id;
+  const refreshUnread = useCallback(async () => {
+    try {
+      const { data } = await api.get("/notifications/mine");
+      setUnread(data.data.unreadCount);
+    } catch {
+      // The badge is a convenience; a failed refresh must never disturb the page.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setUnread(0);
+      return;
+    }
+    refreshUnread();
+    const timer = setInterval(() => {
+      if (!document.hidden) refreshUnread();
+    }, 5 * 60_000);
+    window.addEventListener(NOTIFICATIONS_CHANGED, refreshUnread);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener(NOTIFICATIONS_CHANGED, refreshUnread);
+    };
+  }, [userId, pathname, refreshUnread]);
+
+  const mentorshipLink = user && user.role !== "ADMIN";
+  const unreadLabel = unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
 
   const dashboardHref = user?.role === "ADMIN" ? "/admin" : user?.role === "MENTOR" ? "/mentors/dashboard" : "/dashboard";
 
@@ -66,6 +100,22 @@ export default function Header() {
                   My learning
                 </Link>
               )}
+              {mentorshipLink && (
+                <Link href="/mentorship" className="text-sm font-medium text-ink-soft hover:text-ink">
+                  My mentorship
+                </Link>
+              )}
+              <Link href="/notifications" aria-label={unreadLabel} className="relative text-ink-soft hover:text-ink">
+                <Bell size={18} aria-hidden />
+                {unread > 0 && (
+                  <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-clay px-1 text-[10px] font-semibold leading-none text-white">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </Link>
+              <Link href="/account" className="text-sm font-medium text-ink-soft hover:text-ink">
+                Account
+              </Link>
               <Button size="sm" variant="outline" onClick={() => logout()}>
                 Log out
               </Button>
@@ -104,6 +154,17 @@ export default function Header() {
                     My learning
                   </Link>
                 )}
+                {mentorshipLink && (
+                  <Link href="/mentorship" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
+                    My mentorship
+                  </Link>
+                )}
+                <Link href="/notifications" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
+                  {unread > 0 ? `Notifications (${unread})` : "Notifications"}
+                </Link>
+                <Link href="/account" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
+                  Account
+                </Link>
                 <Button size="sm" variant="outline" onClick={() => logout()}>
                   Log out
                 </Button>

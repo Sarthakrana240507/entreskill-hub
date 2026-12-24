@@ -14,6 +14,10 @@ const registerSchema = z.object({
   // stripped by this schema and ignored.
 });
 
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+});
+
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Invalid email address'),
   password: z.string().min(1, 'Password is required').max(200),
@@ -38,4 +42,4 @@ const changePasswordSchema = z
     path: ['newPassword'],
   });
 
-module.exports = { registerSchema, loginSchema, refreshSchema, changePasswordSchema };
+module.exports = { registerSchema, loginSchema, refreshSchema, changePasswordSchema, updateProfileSchema };

@@ -9,8 +9,8 @@ import clsx from "clsx";
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/mentors", label: "Mentor Applications", icon: Award },
-  { href: "/admin/resources", label: "Content Approval", icon: FileCheck },
+  { href: "/admin/mentors", label: "Mentors", icon: Award },
+  { href: "/admin/resources", label: "Content", icon: FileCheck },
   { href: "/admin/ideas", label: "Business Ideas", icon: Lightbulb },
   { href: "/admin/reports", label: "Reports", icon: Flag },
 ];

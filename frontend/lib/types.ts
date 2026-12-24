@@ -99,6 +99,9 @@ export interface Resource {
   description?: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   businessIdeaId?: string | null;
+  businessIdea?: { id: string; title: string } | null;
+  /** Only present when the request was signed in. */
+  isComplete?: boolean;
   createdAt: string;
 }
 
@@ -108,6 +111,8 @@ export interface MentorProfile {
   bio: string;
   yearsExperience: number;
   status: MentorStatus;
+  rejectionReason?: string | null;
+  linkedinUrl?: string | null;
   user: { id: string; name: string; avatarUrl?: string | null };
   expertise: Array<{ skill: Skill }>;
 }
@@ -120,15 +125,28 @@ export interface Question {
   answeredAt?: string | null;
   createdAt: string;
   user?: { id: string; name: string };
+  mentor?: { user: { name: string } } | null;
 }
+
+export type SessionStatus = "REQUESTED" | "SCHEDULED" | "COMPLETED" | "CANCELLED";
 
 export interface MentorshipSession {
   id: string;
   scheduledAt: string;
   durationMin: number;
-  status: "REQUESTED" | "SCHEDULED" | "COMPLETED" | "CANCELLED";
+  status: SessionStatus;
   notes?: string | null;
   mentor?: { user: { name: string } };
+  /** Present on the mentor's view: who asked for the session. */
+  user?: { id: string; name: string };
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export interface SkillProfile {

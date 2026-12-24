@@ -1,12 +1,12 @@
 # EntreSkill Hub — Bug Tracker
 
-- **Updated:** 2026-12-24 (commit `6e54f81`)
+- **Updated:** 2026-12-24 (commit `e91db1a`)
 - **Severity:** Critical (security or data loss, or app unusable) · High · Medium · Low
 - **IDs:** A = auth/authz, B = backend API, D = database, F = frontend, P = deployment/CI, N = found or confirmed in the 2026-12-24 audit.
 - **Phase** refers to [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 - Original root causes and fix write-ups for fixed items are in [AUDIT_HISTORY.md](AUDIT_HISTORY.md).
 
-Totals: **58 tracked · 32 fixed · 26 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision).
+Totals: **59 tracked · 39 fixed · 20 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision).
 
 ---
 
@@ -27,6 +27,7 @@ Each open issue lists description, affected files, severity, root cause, propose
 | **N7** | Low | `render.yaml` build uses `npm install` rather than `npm ci`, so installs are not reproducible. `render.yaml` | Blueprint default | Use `npm ci`. **Changing it redeploys production, so it needs your approval.** | Render build log | 9 |
 | **N10** | Medium | The 10 `.docx` documents (PRD, SRS, API, guides) predate the fixes and say port 5000 and other outdated things. `docs/*.docx` | Not updated with the code | Add Markdown equivalents for what changed (API reference, deployment, testing); leave the `.docx` files in place | Link and command check | 9 |
 | **N11** | Low | Frontend declares `zod` but nothing imports it. `frontend/package.json` | Leftover dependency | Remove it (also clears a frontend advisory) | Build, grep for imports | 1 |
+| **N12** | Medium | The API allows 200 requests per IP per 15 minutes (`RATE_LIMIT_MAX`). People on a shared network (a campus or classroom) share that budget, and normal browsing of the app can use it up (found when a 3-user browser run on one IP hit HTTP 429). `backend/src/config/env.js`, `rateLimiter.js` | One global per-IP limit sized for single users | Raise the default (for example 600), keep it env-tunable, keep the stricter login and register limits; the header badge already polls only every 5 minutes. Changing the value on Render needs your approval. | Rate-limit test; load a page sequence and count requests | 9 |
 | **A10** | **Needs your input** | The seed script once created demo accounts (admin, mentor, user) all with password `Password1`. The script no longer does this in production, but the Neon database may still contain them. | Earlier seed behaviour | **You** run `SELECT email, role FROM users;` in the Neon console and tell me the result. If they exist, deactivate them or change their passwords. I will not touch the live database without approval. | Confirm no known-password admin exists | 2 |
 
 ### Auth and security
@@ -40,10 +41,6 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Description and affected files | Root cause | Proposed solution | Testing requirement | Phase |
 |---|---|---|---|---|---|---|
-| **B7** | Medium | Only the mentor can update a session; the requester cannot cancel. No status-transition rules, `scheduledAt` may be in the past, questions can target non-approved mentors. `mentorController.js` (session handlers) | Minimal first implementation | Requester may set `CANCELLED` only; allowed transitions `REQUESTED → CONFIRMED/CANCELLED`, `CONFIRMED → COMPLETED/CANCELLED`; reject past dates; target must be `APPROVED` | New tests: ownership, transitions, past date, wrong mentor | 5 |
-| **B9** | Medium | A rejected applicant can never re-apply (409 forever); the `SUSPENDED` status is never used. `mentorController.js:11` | Any existing profile blocks `apply` | Allow re-apply when status is `REJECTED`; add suspend to the review endpoint | Apply → reject → re-apply → approve; suspend revokes `MENTOR` | 5 |
-| **B10** | Medium | A `MENTOR` can list resources of any status, including other mentors' pending or rejected uploads. `resourceController.js:12-16` | `isPrivileged` includes mentors | Mentors see `APPROVED` plus their own uploads; admins see all | Test as USER, MENTOR (own and others'), ADMIN | 5 |
-| **A12** | Low | No endpoint to edit account basics (name) and no "mark all notifications read". `authRoutes.js`, `miscRoutes.js` | Not built | Add `PATCH /auth/me` (name only, whitelist) and `PATCH /notifications/read-all` | Validation and ownership tests | 5 |
 | **B13** | Low | Swagger `paths.yaml` documents fewer paths than the 53 route handlers. `backend/src/docs/paths.yaml` | Docs lag routes | Script that diffs registered routes against documented paths; fill the gaps | The diff script reports 0 gaps | 9 |
 | **D3** | Low | `Resource.uploadedById`, `BusinessIdea.createdById`, `AuditLog.targetId` have no FK. Orphans are possible. `schema.prisma` | Deliberate loose coupling | Keep for `AuditLog`; add FK with `SET NULL` for the other two via an additive migration, after checking existing data | Migration against a copy of the data; never destructive | 8 |
 | **D4** | Low | `SkillProfile.budgetRange` is a free string validated only in Zod. `schema.prisma` | Early modelling | Keep the string (an enum needs a data migration of live rows); enforce the allowed values in Zod only | Validator test | 8 |
@@ -55,10 +52,7 @@ Each open issue lists description, affected files, severity, root cause, propose
 | **N8** | Medium | Ideas list and admin users list show only the first page (20 items); no pager. `frontend/app/ideas/page.tsx`, `frontend/app/admin/users/page.tsx` | API paginates; UI never requests page 2 | Add Previous/Next controls using the existing button styles | Seed >20 rows locally; browser check at page boundaries | 4 / 6 |
 | **N9** | Low | An admin sees a Deactivate button on their own row (server refuses it). `frontend/app/admin/users/page.tsx:88` | No self-check in the UI | Disable the button for the signed-in admin | Browser check | 6 |
 | **F5** | Medium | Admin idea form creates ideas with no skills, interests or roadmap, so the recommender cannot score them and users cannot start them. No edit or publish toggle, and unpublished ideas are invisible in the list. `frontend/app/admin/ideas/page.tsx` | Form never wired to the full API | Add skill and interest pickers, roadmap steps, edit, publish toggle; list including drafts | API and browser: create → publish → recommended → start | 4 / 6 |
-| **F6** | Medium | Mentor rejection sends a hard-coded reason string. `frontend/app/admin/mentors/page.tsx:34` | No input | Reason textarea in the existing card style | Browser check; reason persisted | 5 / 6 |
-| **F7** | Medium | Admin sees only pending resources and cannot create or review the rest; mentors cannot upload; learners cannot mark complete. `app/admin/resources`, `app/resources` | UI built for the first workflow only | Upload form (mentor/admin), status tabs, "Mark complete" button wired to `/resources/:id/complete` | Browser run for USER, MENTOR, ADMIN | 5 |
-| **F8** | Medium | No UI for asking a mentor a question, requesting a session, notifications, feedback, filing reports, change password, bookmarks management. All have API endpoints. | UI never built | Add the smallest pages or panels using existing components; no dummy controls | Per-feature API plus browser run | 5 / 6 / 7 |
-| **F4b** | Low | Mentor dashboard fetches sessions but never renders them or lets the mentor act. `frontend/app/mentors/dashboard/page.tsx` | Unfinished | Render sessions with confirm / complete / cancel | Browser run | 5 |
+| **F8** | Medium | Still missing UI for: sending feedback, filing reports, managing bookmarks. (Asking a mentor, requesting a session, notifications and change password were built in Phase 5.) All have API endpoints. | UI never built | Add the smallest pages or panels using existing components; no dummy controls | Per-feature API plus browser run | 6 / 7 |
 
 ---
 
@@ -66,6 +60,13 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Issue | Fixed in |
 |---|---|---|---|
+| B7 | Medium | Session ownership and transition rules, past dates, questions to non-approved mentors | `e91db1a` |
+| B9 | Medium | Rejected applicants could never re-apply; suspension unused | `e91db1a` |
+| B10 | Medium | Mentors could list other mentors' pending or rejected uploads | `e91db1a` |
+| A12 | Low | No way to edit the account name; no "mark all notifications read" | `e91db1a` |
+| F4b | Low | Mentor dashboard never showed or managed sessions | `e91db1a` |
+| F6 | Medium | Mentor rejection used a hard-coded reason | `e91db1a` |
+| F7 | Medium | No resource upload UI, status tabs or mark-complete button | `e91db1a` |
 | A1 | High | Refresh-token collisions made login or register return 409 | `4bf39c8` |
 | A2 | Critical | Anyone could self-register as `MENTOR` | `726d808` |
 | A3 | High | Approving a mentor never granted the `MENTOR` role | `726d808` |
@@ -104,4 +105,4 @@ Superseded or informational: **P2** (counted under N6), **P4/P5** (counted under
 
 ## 3. Verification status of fixes
 
-Every fixed item above is covered by the 108-test backend suite or by the earlier real-browser runs (50 checks for Phase 3 and 37 for Phase 4 of the earlier numbering). The 2026-12-24 re-run confirms the backend suite and the frontend build are still green. The browser scripts from those runs were not committed, so the browser results cannot be re-run today. Turning them into a committed E2E suite is in roadmap Phase 8.
+Every fixed item above is covered by the 137-test backend suite (29 of them added for Phase 5 and mutation-checked, meaning each rule was deliberately broken once to confirm a test fails) or by a real-browser run. The Phase 5 browser run (34 checks across USER, MENTOR and ADMIN) is committed as `e2e/phase5-mentorship.mjs`. The earlier Phase 3 and 4 browser runs (50 and 37 checks) were not committed and cannot be re-run; turning them into a committed suite is in roadmap Phase 8.

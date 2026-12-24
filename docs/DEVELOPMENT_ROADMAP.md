@@ -1,6 +1,6 @@
 # EntreSkill Hub — Development Roadmap
 
-Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `6e54f81`.
+Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `e91db1a`.
 
 **Rules for every phase:** modify the existing project only; keep the current design and CSS; reuse existing components; never force-push; never commit secrets; never write to the live Neon database or redeploy by hand without approval; push each phase only after lint, tests and build pass; stop and report if blocked.
 
@@ -13,7 +13,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | 2 | Authentication and security | 🟡 Mostly done; 3 items left |
 | 3 | Profile and recommendations | 🟡 Working; verification and polish left |
 | 4 | Business ideas and roadmaps | 🟡 Working; pagination and admin idea form left |
-| 5 | Resources and mentorship | 🟡 Core flows done; UI and rules left |
+| 5 | Resources and mentorship | ✅ Delivered in `e91db1a` |
 | 6 | Admin dashboard and management | 🟡 Core done; audit log, feedback, idea editing left |
 | 7 | UX and reliability | ⬜ Not started |
 | 8 | Testing and hardening | 🟡 Backend suite done; frontend and E2E left |
@@ -66,19 +66,18 @@ Plan for taking the existing application to production quality, using the Phase 
   - Roadmap completion state shown clearly
 - **Acceptance:** admin creates and publishes an idea with a roadmap; a learner finds it through recommendations, bookmarks it, starts it and completes it; progress isolated per user.
 
-## Phase 5 — Resources and mentorship
+## Phase 5 — Resources and mentorship ✅
 
-- **Done:** approved-only public resources, upload API, admin review, mentor application and approval (role change), questions and answers, notifications on events.
-- **Left:**
-  - B10 resource visibility for mentors
-  - B9 re-apply after rejection, mentor suspension
-  - B7 session ownership and transition rules
-  - F6 rejection reason input
-  - F7 resource upload UI, status tabs, mark-complete button
-  - F8 ask-a-mentor, request-a-session, notifications panel
-  - F4b show and manage sessions on the mentor dashboard
-  - A12 account name edit and mark-all-read
-- **Acceptance:** USER, MENTOR and ADMIN run the whole learning and mentorship workflow in a browser; ownership tests for every mentorship operation.
+- **Delivered (`e91db1a`):**
+  - B10 mentors see approved resources plus their own uploads; admins see all and filter by status; learners see approved only; every signed-in list carries `isComplete`.
+  - B9 a rejected applicant can re-apply (the application returns to Pending); admins can suspend (approved mentors only) and reinstate; rejection and suspension require a reason that the mentor sees; the `MENTOR` role follows the status.
+  - B7 only the learner or the mentor can see or change a session (anyone else gets 404); learners may only cancel; allowed moves are Requested → Confirmed/Cancelled and Confirmed → Completed/Cancelled; completion only after the start time; concurrent updates are guarded; the other side is notified. Questions must target an approved mentor, never yourself.
+  - A12 `PATCH /auth/me` (name only) and `PATCH /notifications/read-all`; the notification list returns `unreadCount`.
+  - F6, F7, F8 (part), F4b: new pages My mentorship, Notifications (with a header badge) and Account (name and password); ask a question and request a session from the mentor directory; the mentor dashboard manages sessions, answers open questions and uploads resources; admin mentor tabs with a reason box; admin content tabs with create and delete; learners can mark resources complete.
+- **Session status names:** the database enum is `REQUESTED / SCHEDULED / COMPLETED / CANCELLED`; the UI shows `SCHEDULED` as "Confirmed". (The tracker text said `CONFIRMED`; renaming would have needed a data migration for no benefit.)
+- **Evidence:** 137 backend tests (29 new, each rule mutation-checked), lint clean, `tsc` and `next lint` clean, 22-page production build, and a 34-check real-Chrome run with USER, MENTOR and ADMIN accounts and no console errors (`e2e/phase5-mentorship.mjs`).
+- **Not in this phase (stays on the plan):** feedback form, report button and bookmark management (F8, Phases 6–7); audit-log and feedback views (Phase 6).
+- **New finding:** N12, the per-IP rate limit is tight for shared networks (see the tracker).
 
 ## Phase 6 — Admin dashboard and management
 

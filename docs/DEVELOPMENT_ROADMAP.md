@@ -1,6 +1,6 @@
 # EntreSkill Hub — Development Roadmap
 
-Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `e91db1a`.
+Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `aa76455`.
 
 **Rules for every phase:** modify the existing project only; keep the current design and CSS; reuse existing components; never force-push; never commit secrets; never write to the live Neon database or redeploy by hand without approval; push each phase only after lint, tests and build pass; stop and report if blocked.
 
@@ -14,7 +14,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | 3 | Profile and recommendations | 🟡 Working; verification and polish left |
 | 4 | Business ideas and roadmaps | 🟡 Working; pagination and admin idea form left |
 | 5 | Resources and mentorship | ✅ Delivered in `e91db1a` |
-| 6 | Admin dashboard and management | 🟡 Core done; audit log, feedback, idea editing left |
+| 6 | Admin dashboard and management | ✅ Delivered in `aa76455` (admin idea editing stays with Phase 4) |
 | 7 | UX and reliability | ⬜ Not started |
 | 8 | Testing and hardening | 🟡 Backend suite done; frontend and E2E left |
 | 9 | Deployment and final release | ⬜ Not started |
@@ -79,15 +79,18 @@ Plan for taking the existing application to production quality, using the Phase 
 - **Not in this phase (stays on the plan):** feedback form, report button and bookmark management (F8, Phases 6–7); audit-log and feedback views (Phase 6).
 - **New finding:** N12, the per-IP rate limit is tight for shared networks (see the tracker).
 
-## Phase 6 — Admin dashboard and management
+## Phase 6 — Admin dashboard and management ✅
 
-- **Done:** overview counters, user list, search, activate/deactivate (self-protection on the server), mentor review, pending resources, report resolution, audit log writes.
-- **Left:**
-  - Audit-log view and feedback view
-  - N9 disable self-deactivate
-  - Role filter and pagination on admin users
-  - Roadmap statistics and completion rate on the overview (check against the API data)
-- **Acceptance:** every admin screen backed by real data; non-admins blocked; audit entries carry actor, action, target and time.
+- **Delivered (`aa76455`):**
+  - Overview figures are exact and defined in the code: accounts with a role breakdown and disabled count, approved / waiting / suspended mentors, published vs draft ideas, roadmaps started / in progress / completed with the completion rate (completed ÷ started) and average progress, pending content, open reports, feedback count and average rating. Every figure is tested against an independent database count, and the browser run compares each card with the API.
+  - Audit trail: idea create / update / delete, roadmap create / update, resource create / review / delete, report review and user activate / deactivate now join the mentor review entries. Each entry carries actor, action, target and time. New page **Audit Log** with action, item type and date filters, paging, readable target names, and a "(since deleted)" name for items that no longer exist. The overview shows the latest entries.
+  - New page **Feedback** (paged, rating filter, average rating) and a reworked **Reports** page (status tabs with counts, the reported item's name, start review, resolve or dismiss with an optional note kept on the report, paging).
+  - **Users:** role filter, search, paging, joined date, confirmation before deactivating, and the signed-in admin's own row cannot be deactivated (N9).
+  - So that these screens receive real data, people can now send feedback (`/feedback`, linked from the footer) and report a resource or a mentor. A report must point at something that exists, cannot be about yourself, and cannot be repeated while your earlier one is open.
+- **Audit action names:** `ACTIVATE_USER`, `DEACTIVATE_USER`, `MENTOR_APPROVED / REJECTED / SUSPENDED`, `RESOURCE_CREATED / APPROVED / REJECTED / DELETED`, `IDEA_CREATED / UPDATED / DELETED`, `ROADMAP_CREATED / UPDATED`, `REPORT_IN_REVIEW / RESOLVED / DISMISSED`.
+- **Reports about mentors** use the mentor profile id (the same id sessions and questions use).
+- **Evidence:** 165 backend tests (28 new, six rules mutation-checked), lint clean, `tsc` and `next lint` clean, 24-page production build, a 20-check real-Chrome run of the admin screens (`e2e/phase6-admin.mjs`) and the Phase 5 run still 34/34.
+- **Not in this phase:** the admin idea form with skills, interests and roadmap steps, and the pager on the public ideas list stay in Phase 4's remaining list (F5, N8). Bookmark management (F8) is in Phase 7.
 
 ## Phase 7 — UX and reliability
 

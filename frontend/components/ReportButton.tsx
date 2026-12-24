@@ -54,7 +54,7 @@ export default function ReportButton({ targetType, targetId, subject }: ReportBu
   return (
     <div>
       {!open && (
-        <button type="button" onClick={() => setOpen(true)} aria-label={`Report ${subject}`} className="text-xs font-medium text-ink-soft underline-offset-2 hover:text-clay hover:underline">
+        <button type="button" onClick={() => setOpen(true)} aria-label={`Report ${subject}`} className="-mx-2 -my-1.5 inline-flex min-h-8 items-center px-2 text-xs font-medium text-ink-soft underline-offset-2 hover:text-clay hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold">
           Report
         </button>
       )}

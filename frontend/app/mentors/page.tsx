@@ -42,7 +42,7 @@ export default function MentorsPage() {
           <ButtonLink href="/mentors/apply" variant="outline">Become a Mentor</ButtonLink>
         </div>
 
-        {error && <p className="mt-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
+        {error && <p role="alert" className="mt-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
 
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {isLoading ? (

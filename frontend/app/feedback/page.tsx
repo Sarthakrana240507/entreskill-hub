@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import clsx from "clsx";
+import { PageLoading } from "@/components/ui/Loading";
 
 export default function FeedbackPage() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -31,7 +32,7 @@ export default function FeedbackPage() {
     }
   }
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user) return <PageLoading />;
 
   if (sent) {
     return (

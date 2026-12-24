@@ -5,7 +5,9 @@
   "scripts": {
     "phase5": "node phase5-mentorship.mjs",
     "phase6": "node phase6-admin.mjs",
-    "all": "node phase5-mentorship.mjs && node phase6-admin.mjs"
+    "phase7": "node phase7-ux.mjs",
+    "audit": "node ux-audit.mjs",
+    "all": "node phase5-mentorship.mjs && node phase6-admin.mjs && node phase7-ux.mjs && node ux-audit.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.49.0"

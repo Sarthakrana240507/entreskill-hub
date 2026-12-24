@@ -7,6 +7,7 @@ import { Card, StampBadge } from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Pager from "@/components/ui/Pager";
 import { Input, Select } from "@/components/ui/Input";
+import { InlineLoading } from "@/components/ui/Loading";
 
 interface LogEntry {
   id: string;
@@ -108,9 +109,9 @@ export default function AdminAuditLogPage() {
       {dateOrderWrong && <p role="alert" className="mt-3 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">The start date must not be after the end date.</p>}
       {error && <p role="alert" className="mt-4 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
 
-      <Card className="mt-6 overflow-x-auto">
+      <Card className="relative mt-6 overflow-x-auto">
         {isLoading ? (
-          <p className="text-ink-soft">Loading…</p>
+          <InlineLoading label="Loading audit log" />
         ) : logs.length === 0 ? (
           <p className="text-center text-ink-soft">{filtersActive ? "No entries match these filters." : "No administrative actions recorded yet."}</p>
         ) : (

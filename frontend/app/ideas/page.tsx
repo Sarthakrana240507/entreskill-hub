@@ -9,6 +9,7 @@ import IdeaCard from "@/components/ideas/IdeaCard";
 import { Select, Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import type { BusinessIdea } from "@/lib/types";
+import { PageLoading } from "@/components/ui/Loading";
 
 function IdeasContent() {
   const { user } = useAuth();
@@ -100,7 +101,7 @@ function IdeasContent() {
           )}
         </div>
 
-        {error && <p className="mb-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
+        {error && <p role="alert" className="mb-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
 
         {isLoading ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -133,7 +134,7 @@ function IdeasContent() {
 
 export default function IdeasPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center text-ink-soft">Loading...</div>}>
+    <Suspense fallback={<PageLoading label="Loading business ideas" />}>
       <IdeasContent />
     </Suspense>
   );

@@ -9,6 +9,8 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import ButtonLink from "@/components/ui/ButtonLink";
 import type { BookmarkEntry, UserRoadmap } from "@/lib/types";
 import { Bookmark as BookmarkIcon, Map, ArrowRight } from "lucide-react";
+import { PageLoading } from "@/components/ui/Loading";
+import Button from "@/components/ui/Button";
 
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useRequireAuth(["USER", "MENTOR"]);
@@ -16,6 +18,7 @@ export default function DashboardPage() {
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -36,7 +39,22 @@ export default function DashboardPage() {
     load();
   }, [user]);
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  async function removeBookmark(entry: BookmarkEntry) {
+    if (removingId) return;
+    setRemovingId(entry.id);
+    setError("");
+    try {
+      // The endpoint toggles; the idea is saved, so this removes it.
+      await api.post(`/ideas/${entry.businessIdea.id}/bookmark`);
+      setBookmarks((prev) => prev.filter((b) => b.id !== entry.id));
+    } catch (err) {
+      setError(apiErrorMessage(err, "Could not remove this bookmark."));
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
+  if (authLoading || !user) return <PageLoading />;
 
   return (
     <div className="ledger-bg min-h-[calc(100vh-180px)] px-6 py-12">
@@ -44,7 +62,7 @@ export default function DashboardPage() {
         <h1 className="font-display text-3xl font-semibold text-ink">Welcome back, {user.name.split(" ")[0]}</h1>
         <p className="mt-1 text-ink-soft">Here&apos;s where your roadmaps and saved ideas stand.</p>
 
-        {error && <p className="mt-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
+        {error && <p role="alert" className="mt-6 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
 
         <section className="mt-10">
           <div className="mb-4 flex items-center justify-between">
@@ -94,12 +112,21 @@ export default function DashboardPage() {
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {bookmarks.map((b) => (
-                <Link key={b.id} href={`/ideas/${b.businessIdea.id}`}>
-                  <Card className="cursor-pointer">
+                <Card key={b.id} className="flex items-start justify-between gap-3">
+                  <Link href={`/ideas/${b.businessIdea.id}`} className="min-w-0 flex-1">
                     <h3 className="font-display text-base font-semibold text-ink">{b.businessIdea.title}</h3>
                     <p className="mt-1 text-sm text-ink-soft line-clamp-1">{b.businessIdea.summary}</p>
-                  </Card>
-                </Link>
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isLoading={removingId === b.id}
+                    onClick={() => removeBookmark(b)}
+                    aria-label={`Remove ${b.businessIdea.title} from saved ideas`}
+                  >
+                    Remove
+                  </Button>
+                </Card>
               ))}
             </div>
           )}

@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, apiErrorMessage } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { formatDateTime, humanize } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import ProgressBar from "@/components/ui/ProgressBar";
 import clsx from "clsx";
 import { Users, Award, Lightbulb, FileCheck, Flag, TrendingUp, MessageSquare, CheckCircle2, type LucideIcon } from "lucide-react";
+import { InlineLoading } from "@/components/ui/Loading";
 
 interface Summary {
   totalUsers: number;
@@ -96,6 +98,8 @@ export default function AdminOverviewPage() {
       .catch(() => setActivity([])); // recent activity is secondary; the figures above still show
   }, []);
 
+  useDocumentTitle("Admin overview");
+
   return (
     <div>
       <h1 className="font-display text-2xl font-semibold text-ink">Platform Overview</h1>
@@ -160,7 +164,7 @@ export default function AdminOverviewPage() {
             </div>
             <Card>
               {activity === null ? (
-                <p className="text-ink-soft">Loading…</p>
+                <InlineLoading label="Loading recent activity" />
               ) : activity.length === 0 ? (
                 <p className="text-ink-soft">No administrative actions recorded yet.</p>
               ) : (

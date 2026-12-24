@@ -72,7 +72,7 @@ export default function RegisterPage() {
             minLength={8}
           />
           <p className="text-xs text-ink-soft">Must include at least one uppercase letter and one number.</p>
-          {error && <p className="rounded-lg bg-clay/10 px-3 py-2 text-sm text-clay">{error}</p>}
+          {error && <p role="alert" className="rounded-lg bg-clay/10 px-3 py-2 text-sm text-clay">{error}</p>}
           <Button type="submit" className="w-full" isLoading={isLoading}>Create account</Button>
         </form>
 

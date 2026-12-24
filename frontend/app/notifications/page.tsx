@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import type { AppNotification } from "@/lib/types";
 import clsx from "clsx";
+import { PageLoading } from "@/components/ui/Loading";
 
 export default function NotificationsPage() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -64,7 +65,7 @@ export default function NotificationsPage() {
     }
   }
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user) return <PageLoading />;
 
   return (
     <div className="ledger-bg min-h-[calc(100vh-180px)] px-6 py-12">

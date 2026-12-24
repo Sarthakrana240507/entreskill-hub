@@ -8,6 +8,9 @@ import { Card } from "@/components/ui/Card";
 import ProgressBar from "@/components/ui/ProgressBar";
 import RoadmapStepList from "@/components/ideas/RoadmapStepList";
 import type { UserRoadmap } from "@/lib/types";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import ButtonLink from "@/components/ui/ButtonLink";
+import { PageLoading } from "@/components/ui/Loading";
 
 export default function RoadmapProgressPage() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -19,6 +22,9 @@ export default function RoadmapProgressPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(""); // page-level load failure
   const [actionError, setActionError] = useState(""); // a failed step toggle must not blank the page
+  const [pendingStepId, setPendingStepId] = useState<string | null>(null);
+
+  useDocumentTitle(userRoadmap?.roadmap.businessIdea?.title ? `${userRoadmap.roadmap.businessIdea.title} roadmap` : undefined);
 
   useEffect(() => {
     if (!user) return;
@@ -39,8 +45,9 @@ export default function RoadmapProgressPage() {
   }, [user, userRoadmapId, params.roadmapId]);
 
   async function handleToggleStep(stepId: string, isComplete: boolean) {
-    if (!userRoadmap) return;
+    if (!userRoadmap || pendingStepId) return;
     setActionError("");
+    setPendingStepId(stepId);
     try {
       const { data } = await api.patch(`/roadmaps/progress/${userRoadmap.id}/steps/${stepId}`, { isComplete });
       const updated: UserRoadmap = data.data.userRoadmap;
@@ -48,12 +55,30 @@ export default function RoadmapProgressPage() {
       setUserRoadmap({ ...updated, roadmap: { ...updated.roadmap, steps: updated.roadmap?.steps?.length ? updated.roadmap.steps : userRoadmap.roadmap.steps } });
     } catch (err) {
       setActionError(apiErrorMessage(err, "Could not update this step."));
+    } finally {
+      setPendingStepId(null);
     }
   }
 
-  if (authLoading || isLoading) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
-  if (error) return <div className="px-6 py-24 text-center text-clay">{error}</div>;
-  if (!userRoadmap) return <div className="px-6 py-24 text-center text-ink-soft">Roadmap progress not found. Start it from the idea page first.</div>;
+  if (authLoading || isLoading) return <PageLoading />;
+  if (error) {
+    return (
+      <div className="px-6 py-24 text-center">
+        <h1 className="font-display text-2xl font-semibold text-ink">We couldn&apos;t load this roadmap</h1>
+        <p role="alert" className="mt-2 text-clay">{error}</p>
+        <div className="mt-6"><ButtonLink href="/dashboard" variant="outline">Back to your dashboard</ButtonLink></div>
+      </div>
+    );
+  }
+  if (!userRoadmap) {
+    return (
+      <div className="px-6 py-24 text-center">
+        <h1 className="font-display text-2xl font-semibold text-ink">Roadmap not started yet</h1>
+        <p className="mt-2 text-ink-soft">Open a business idea and choose &ldquo;Start This Roadmap&rdquo; to begin tracking your progress.</p>
+        <div className="mt-6"><ButtonLink href="/ideas">Browse business ideas</ButtonLink></div>
+      </div>
+    );
+  }
 
   const steps = userRoadmap.roadmap.steps || [];
   const completedStepIds = new Set(userRoadmap.stepProgress.filter((sp) => sp.isComplete).map((sp) => sp.roadmapStepId));
@@ -75,6 +100,7 @@ export default function RoadmapProgressPage() {
             steps={steps}
             completedStepIds={completedStepIds}
             onToggleStep={handleToggleStep}
+            pendingStepId={pendingStepId}
           />
         </Card>
       </div>

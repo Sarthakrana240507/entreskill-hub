@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Pager from "@/components/ui/Pager";
 import { Input, Select } from "@/components/ui/Input";
+import { InlineLoading } from "@/components/ui/Loading";
 
 interface AdminUser {
   id: string;
@@ -104,9 +105,9 @@ export default function AdminUsersPage() {
 
       {error && <p role="alert" className="mt-4 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
 
-      <Card className="mt-6 overflow-x-auto">
+      <Card className="relative mt-6 overflow-x-auto">
         {isLoading ? (
-          <p className="text-ink-soft">Loading…</p>
+          <InlineLoading label="Loading users" />
         ) : users.length === 0 ? (
           <p className="text-center text-ink-soft">No users match these filters.</p>
         ) : (

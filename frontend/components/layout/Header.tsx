@@ -50,6 +50,15 @@ export default function Header() {
     };
   }, [userId, pathname, refreshUnread]);
 
+  // Close the phone menu when the page changes or Escape is pressed.
+  useEffect(() => setMobileOpen(false), [pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   const mentorshipLink = user && user.role !== "ADMIN";
   const unreadLabel = unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
 
@@ -123,26 +132,33 @@ export default function Header() {
           )}
         </div>
 
-        <button className="md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-label="Toggle menu" aria-expanded={mobileOpen}>
+        <button
+          type="button"
+          className="-mr-2 rounded-lg p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold md:hidden"
+          onClick={() => setMobileOpen((o) => !o)}
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-menu"
+        >
           {mobileOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-paper-line bg-paper px-6 py-4 md:hidden">
-          <nav className="flex flex-col gap-4">
+        <div id="mobile-menu" className="border-t border-paper-line bg-paper px-6 py-3 md:hidden">
+          <nav aria-label="Mobile" className="flex flex-col [&>a]:py-2.5">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href} className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
                 {link.label}
               </Link>
             ))}
-            <hr className="border-paper-line" />
+            <hr className="my-2 border-paper-line" />
             {!user ? (
               <>
                 <Link href="/login" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
                   Log in
                 </Link>
-                <ButtonLink href="/register" size="sm" className="w-full" onClick={() => setMobileOpen(false)}>Get Started</ButtonLink>
+                <ButtonLink href="/register" size="md" className="mt-2 w-full" onClick={() => setMobileOpen(false)}>Get Started</ButtonLink>
               </>
             ) : (
               <>
@@ -165,7 +181,7 @@ export default function Header() {
                 <Link href="/account" className="text-sm font-medium text-ink-soft" onClick={() => setMobileOpen(false)}>
                   Account
                 </Link>
-                <Button size="sm" variant="outline" onClick={() => logout()}>
+                <Button size="md" variant="outline" className="mt-2" onClick={() => logout()}>
                   Log out
                 </Button>
               </>

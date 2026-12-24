@@ -9,6 +9,8 @@ import Button from "@/components/ui/Button";
 import { Select, Textarea } from "@/components/ui/Input";
 import type { Skill, Interest } from "@/lib/types";
 import clsx from "clsx";
+import { PageLoading } from "@/components/ui/Loading";
+import { InlineLoading } from "@/components/ui/Loading";
 
 const BUDGET_OPTIONS = [
   { value: "UNDER_5000", label: "Under ₹5,000" },
@@ -115,7 +117,7 @@ export default function ProfileSetupPage() {
     }
   }
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user) return <PageLoading />;
 
   const groupedSkills = skills.reduce<Record<string, Skill[]>>((acc, s) => {
     acc[s.category] = acc[s.category] || [];
@@ -130,7 +132,7 @@ export default function ProfileSetupPage() {
         <p className="mt-2 text-ink-soft">This builds your skill profile — the basis for every recommendation you&apos;ll see.</p>
 
         {catalogLoading ? (
-          <p className="mt-10 text-ink-soft">Loading skill catalogue…</p>
+          <div className="mt-10"><InlineLoading label="Loading skill catalogue" /></div>
         ) : (
           <div className="mt-8 space-y-6">
             <Card>
@@ -148,6 +150,7 @@ export default function ProfileSetupPage() {
                             <button
                               type="button"
                               onClick={() => toggleSkill(skill.id)}
+                              aria-pressed={isSelected}
                               className={clsx(
                                 "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                                 isSelected ? "border-marigold bg-marigold/10 text-marigold-dark" : "border-paper-line text-ink-soft hover:border-ink"
@@ -159,7 +162,7 @@ export default function ProfileSetupPage() {
                               <select
                                 value={selectedSkills[skill.id]}
                                 onChange={(e) => setProficiency(skill.id, Number(e.target.value))}
-                                className="rounded-md border border-paper-line bg-white px-2 py-1 text-xs"
+                                className="min-h-8 rounded-md border border-paper-line bg-white px-2 py-1 text-xs"
                                 aria-label={`Proficiency in ${skill.name}`}
                               >
                                 {[1, 2, 3, 4, 5].map((v) => (
@@ -184,6 +187,7 @@ export default function ProfileSetupPage() {
                     key={interest.id}
                     type="button"
                     onClick={() => toggleInterest(interest.id)}
+                    aria-pressed={selectedInterests.has(interest.id)}
                     className={clsx(
                       "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                       selectedInterests.has(interest.id) ? "border-workshop bg-workshop/10 text-workshop-dark" : "border-paper-line text-ink-soft hover:border-ink"
@@ -209,14 +213,15 @@ export default function ProfileSetupPage() {
                   ))}
                 </Select>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-sm font-medium text-ink">Hours available per week: {availableHours}</label>
+                  <label htmlFor="available-hours" className="mb-1.5 block text-sm font-medium text-ink">Hours available per week: {availableHours}</label>
                   <input
+                    id="available-hours"
                     type="range"
                     min={1}
                     max={60}
                     value={availableHours}
                     onChange={(e) => setAvailableHours(Number(e.target.value))}
-                    className="w-full accent-marigold"
+                    className="h-8 w-full accent-marigold"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -225,7 +230,7 @@ export default function ProfileSetupPage() {
               </div>
             </Card>
 
-            {error && <p className="rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
+            {error && <p role="alert" className="rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
 
             <Button size="lg" className="w-full" onClick={handleSubmit} isLoading={isSaving}>
               See My Matched Business Ideas

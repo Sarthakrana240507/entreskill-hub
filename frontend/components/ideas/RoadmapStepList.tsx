@@ -15,10 +15,13 @@ export default function RoadmapStepList({
   steps,
   completedStepIds,
   onToggleStep,
+  pendingStepId,
 }: {
   steps: RoadmapStep[];
   completedStepIds?: Set<string>;
   onToggleStep?: (stepId: string, isComplete: boolean) => void;
+  /** The step whose change is still being saved: its button is disabled so it cannot be double-sent. */
+  pendingStepId?: string | null;
 }) {
   return (
     <ol className="relative space-y-0">
@@ -32,19 +35,32 @@ export default function RoadmapStepList({
           <li key={step.id} className="relative flex gap-4 pb-8">
             {!isLast && <span className="absolute left-[19px] top-10 h-full w-px bg-paper-line" aria-hidden />}
 
-            <button
-              type="button"
-              disabled={!onToggleStep}
-              onClick={() => onToggleStep?.(step.id, !isComplete)}
-              className={clsx(
-                "z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-white transition-colors",
-                isComplete ? "border-workshop text-workshop" : "border-paper-line text-ink-soft",
-                onToggleStep && "cursor-pointer hover:border-marigold hover:text-marigold"
-              )}
-              aria-label={isComplete ? "Mark as not complete" : "Mark as complete"}
-            >
-              {isComplete ? <CheckCircle2 size={20} /> : <Icon size={18} />}
-            </button>
+            {onToggleStep ? (
+              <button
+                type="button"
+                disabled={pendingStepId === step.id}
+                onClick={() => onToggleStep(step.id, !isComplete)}
+                className={clsx(
+                  "z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-white transition-colors",
+                  isComplete ? "border-workshop text-workshop" : "border-paper-line text-ink-soft",
+                  "cursor-pointer hover:border-marigold hover:text-marigold"
+                )}
+                aria-label={`Mark "${step.title}" as complete`}
+                aria-pressed={Boolean(isComplete)}
+              >
+                {isComplete ? <CheckCircle2 size={20} /> : <Icon size={18} />}
+              </button>
+            ) : (
+              <span
+                className={clsx(
+                  "z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-white",
+                  isComplete ? "border-workshop text-workshop" : "border-paper-line text-ink-soft"
+                )}
+                aria-hidden
+              >
+                {isComplete ? <CheckCircle2 size={20} /> : <Icon size={18} />}
+              </span>
+            )}
 
             <div className="flex-1 pt-1">
               <div className="flex items-center gap-2">

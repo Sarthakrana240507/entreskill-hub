@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { Card, Pill } from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import ConfirmButton from "@/components/ui/ConfirmButton";
 import { Input, Select, Textarea } from "@/components/ui/Input";
 import type { BusinessIdea } from "@/lib/types";
 
@@ -61,10 +62,12 @@ export default function AdminIdeasPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this business idea? This cannot be undone.")) return;
+    setError("");
+    setSuccess("");
     try {
       await api.delete(`/ideas/${id}`);
       setIdeas((prev) => prev.filter((i) => i.id !== id));
+      setSuccess("Business idea deleted.");
     } catch (err) {
       setError(apiErrorMessage(err, "Could not delete this idea."));
     }
@@ -80,8 +83,8 @@ export default function AdminIdeasPage() {
         <Button onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ New Idea"}</Button>
       </div>
 
-      {error && <p className="mt-4 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
-      {success && <p className="mt-4 rounded-lg bg-workshop/10 px-4 py-3 text-sm text-workshop-dark">{success}</p>}
+      {error && <p role="alert" className="mt-4 rounded-lg bg-clay/10 px-4 py-3 text-sm text-clay">{error}</p>}
+      {success && <p role="status" className="mt-4 rounded-lg bg-workshop/10 px-4 py-3 text-sm text-workshop-dark">{success}</p>}
 
       {showForm && (
         <Card className="mt-6">
@@ -108,14 +111,16 @@ export default function AdminIdeasPage() {
         {isLoading ? (
           <div className="h-24 animate-pulse rounded-card border border-paper-line bg-white" />
         ) : (
-          ideas.map((idea) => (
+          ideas.length === 0 ? (
+            <Card className="text-center text-ink-soft">No business ideas yet. Use &ldquo;+ New Idea&rdquo; above to add the first one.</Card>
+          ) : ideas.map((idea) => (
             <Card key={idea.id} className="flex items-center justify-between gap-4">
               <div>
                 <h3 className="font-display text-base font-semibold text-ink">{idea.title}</h3>
                 <p className="text-sm text-ink-soft line-clamp-1">{idea.summary}</p>
                 <div className="mt-1 flex gap-2"><Pill>{idea.category}</Pill><Pill>{idea.difficulty}</Pill></div>
               </div>
-              <Button size="sm" variant="danger" onClick={() => handleDelete(idea.id)}>Delete</Button>
+              <ConfirmButton label="Delete" confirmLabel="Yes, delete" variant="danger" onConfirm={() => handleDelete(idea.id)} />
             </Card>
           ))
         )}

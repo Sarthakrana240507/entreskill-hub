@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 import { LayoutDashboard, Users, Award, FileCheck, Flag, Lightbulb, ScrollText, MessageSquare } from "lucide-react";
 import clsx from "clsx";
+import { PageLoading } from "@/components/ui/Loading";
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -21,21 +22,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, isLoading } = useRequireAuth(["ADMIN"]);
   const pathname = usePathname();
 
-  if (isLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (isLoading || !user) return <PageLoading />;
 
   return (
     <div className="min-h-[calc(100vh-180px)] bg-paper">
-      <div className="mx-auto flex max-w-6xl gap-8 px-6 py-10">
-        <aside className="w-56 shrink-0">
-          <nav className="space-y-1">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:gap-8 md:py-10">
+        <aside className="shrink-0 md:w-56">
+          <nav aria-label="Admin sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:block md:space-y-1 md:overflow-visible md:px-0 md:pb-0">
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={clsx(
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                    "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors md:gap-3",
                     isActive ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-line/60"
                   )}
                 >
@@ -46,7 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             })}
           </nav>
         </aside>
-        <div className="flex-1">{children}</div>
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </div>
   );

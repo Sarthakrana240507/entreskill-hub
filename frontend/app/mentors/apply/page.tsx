@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 import { useAuth } from "@/context/AuthContext";
 import { api, apiErrorMessage } from "@/lib/api";
@@ -11,6 +11,7 @@ import ButtonLink from "@/components/ui/ButtonLink";
 import StatusBadge from "@/components/mentors/StatusBadge";
 import type { MentorProfile, Skill } from "@/lib/types";
 import clsx from "clsx";
+import { PageLoading } from "@/components/ui/Loading";
 
 export default function MentorApplyPage() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -26,9 +27,12 @@ export default function MentorApplyPage() {
   const [error, setError] = useState("");
   const [justSubmitted, setJustSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // refreshUser() replaces `user`, so it must run at most once per visit or the effect re-triggers itself.
+  const refreshedRef = useRef(false);
+  const userId = user?.id;
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     api.get("/profile/skills").then((res) => setSkills(res.data.data.skills)).catch(() => {});
     api
       .get("/mentors/me/application")
@@ -43,12 +47,16 @@ export default function MentorApplyPage() {
           setLinkedinUrl(existing.linkedinUrl ?? "");
           setExpertiseIds(new Set(existing.expertise.map((e) => e.skill.id)));
           // Approval changes the account's role on the server; make this tab notice.
-          if (existing.status === "APPROVED") await refreshUser();
+          if (existing.status === "APPROVED" && !refreshedRef.current) {
+            refreshedRef.current = true;
+            await refreshUser();
+          }
         }
       })
       .catch((err) => setError(apiErrorMessage(err, "Could not load your application.")))
       .finally(() => setStatusLoaded(true));
-  }, [user, refreshUser]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   function toggleExpertise(skillId: string) {
     setExpertiseIds((prev) => {
@@ -84,7 +92,7 @@ export default function MentorApplyPage() {
     }
   }
 
-  if (authLoading || !user || !statusLoaded) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user || !statusLoaded) return <PageLoading />;
 
   // PENDING, APPROVED and SUSPENDED applications cannot be replaced, so show where they stand.
   if (application && application.status !== "REJECTED") {

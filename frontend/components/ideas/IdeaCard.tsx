@@ -6,11 +6,11 @@ import type { BusinessIdea } from "@/lib/types";
 import { Bookmark, Clock, IndianRupee } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { formatRupeesShort } from "@/lib/format";
 import clsx from "clsx";
 
 function formatCost(min: number, max: number) {
-  const fmt = (n: number) => (n >= 1000 ? `₹${(n / 1000).toFixed(0)}k` : `₹${n}`);
-  return `${fmt(min)} – ${fmt(max)}`;
+  return `${formatRupeesShort(min)} – ${formatRupeesShort(max)}`;
 }
 
 // Full class names (not built from fragments) so Tailwind's production purge keeps them.
@@ -51,7 +51,7 @@ export default function IdeaCard({ idea, canBookmark = false }: { idea: Business
             </div>
           )}
 
-          <h3 className="font-display text-xl font-semibold text-ink pr-8">{idea.title}</h3>
+          <h3 className="font-display text-xl font-semibold text-ink pr-10">{idea.title}</h3>
           <p className="mt-2 text-sm text-ink-soft line-clamp-2">{idea.summary}</p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -75,7 +75,7 @@ export default function IdeaCard({ idea, canBookmark = false }: { idea: Business
           aria-label={bookmarked ? "Remove bookmark" : "Add bookmark"}
           title={bookmarkError ? "Could not update bookmark — try again" : undefined}
           className={clsx(
-            "absolute right-5 top-5 transition-colors hover:text-marigold focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold",
+            "absolute right-3 top-3 rounded-full p-2 transition-colors hover:text-marigold focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold",
             bookmarkError ? "text-clay" : "text-ink-soft"
           )}
         >

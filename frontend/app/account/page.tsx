@@ -7,6 +7,7 @@ import { api, apiErrorMessage } from "@/lib/api";
 import { Card, Pill } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import { PageLoading } from "@/components/ui/Loading";
 
 export default function AccountPage() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -22,7 +23,7 @@ export default function AccountPage() {
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [savingPw, setSavingPw] = useState(false);
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user) return <PageLoading />;
 
   const nameValue = name ?? user.name;
 

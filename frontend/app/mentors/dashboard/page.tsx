@@ -12,6 +12,7 @@ import StatusBadge from "@/components/mentors/StatusBadge";
 import ResourceForm from "@/components/resources/ResourceForm";
 import type { MentorshipSession, Resource, SessionStatus } from "@/lib/types";
 import { Users, MessageCircleQuestion, CalendarClock, CalendarCheck } from "lucide-react";
+import { PageLoading } from "@/components/ui/Loading";
 
 interface DashboardQuestion {
   id: string;
@@ -99,7 +100,7 @@ export default function MentorDashboardPage() {
     }
   }
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user) return <PageLoading />;
 
   const questionCard = (q: DashboardQuestion) => (
     <Card key={q.id}>

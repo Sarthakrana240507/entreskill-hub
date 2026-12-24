@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import StatusBadge from "@/components/mentors/StatusBadge";
 import type { MentorshipSession, Question } from "@/lib/types";
+import { PageLoading } from "@/components/ui/Loading";
 
 export default function MyMentorshipPage() {
   const { user, isLoading: authLoading } = useRequireAuth(["USER", "MENTOR"]);
@@ -47,7 +48,7 @@ export default function MyMentorshipPage() {
     }
   }
 
-  if (authLoading || !user) return <div className="px-6 py-24 text-center text-ink-soft">Loading…</div>;
+  if (authLoading || !user) return <PageLoading />;
 
   const active = sessions.filter((s) => s.status === "REQUESTED" || s.status === "SCHEDULED");
   const past = sessions.filter((s) => s.status === "COMPLETED" || s.status === "CANCELLED");

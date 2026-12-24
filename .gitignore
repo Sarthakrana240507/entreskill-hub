@@ -24,3 +24,6 @@ node_modules/
 **/dist/
 **/build/
 **/coverage/
+
+# Failure screenshots written by the e2e scripts
+e2e/fail-*.png

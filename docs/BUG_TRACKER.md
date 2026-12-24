@@ -1,12 +1,12 @@
 # EntreSkill Hub — Bug Tracker
 
-- **Updated:** 2026-12-24 (commit `aa76455`)
+- **Updated:** 2026-12-24 (commit `1156f7d`)
 - **Severity:** Critical (security or data loss, or app unusable) · High · Medium · Low
 - **IDs:** A = auth/authz, B = backend API, D = database, F = frontend, P = deployment/CI, N = found or confirmed in the 2026-12-24 audit.
 - **Phase** refers to [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 - Original root causes and fix write-ups for fixed items are in [AUDIT_HISTORY.md](AUDIT_HISTORY.md).
 
-Totals: **59 tracked · 40 fixed · 19 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision).
+Totals: **61 tracked · 43 fixed · 18 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision).
 
 ---
 
@@ -51,7 +51,6 @@ Each open issue lists description, affected files, severity, root cause, propose
 |---|---|---|---|---|---|---|
 | **N8** | Medium | Ideas list and admin users list show only the first page (20 items); no pager. `frontend/app/ideas/page.tsx`, `frontend/app/admin/users/page.tsx` | API paginates; UI never requests page 2 | Add Previous/Next controls using the existing button styles | Seed >20 rows locally; browser check at page boundaries | 4 / 6 |
 | **F5** | Medium | Admin idea form creates ideas with no skills, interests or roadmap, so the recommender cannot score them and users cannot start them. No edit or publish toggle, and unpublished ideas are invisible in the list. `frontend/app/admin/ideas/page.tsx` | Form never wired to the full API | Add skill and interest pickers, roadmap steps, edit, publish toggle; list including drafts | API and browser: create → publish → recommended → start | 4 / 6 |
-| **F8** | Medium | Still missing: a place to manage bookmarks (list and remove) outside the dashboard. (Asking a mentor, sessions, notifications and change password came in Phase 5; sending feedback and reporting resources or mentors in Phase 6.) | UI never built | Add the smallest panel using existing components; no dummy controls | Browser run | 7 |
 
 ---
 
@@ -59,6 +58,9 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Issue | Fixed in |
 |---|---|---|---|
+| N13 | High | An approved mentor opening `/mentors/apply` triggered an endless request loop (thousands per second) that used up the per-IP rate limit. Found by the Phase 7 sweep; the bug came from Phase 5 | `1156f7d` |
+| N14 | Medium | Admin pages were wider than a phone screen (fixed-width side menu, hidden table heading outside its scroll box) | `1156f7d` |
+| F8 | Medium | No way to manage bookmarks: the idea page now has a Save / Saved button and the dashboard lists saved ideas with a Remove button | `1156f7d` |
 | N9 | Low | An admin saw a working Deactivate button on their own row | `aa76455` |
 | B7 | Medium | Session ownership and transition rules, past dates, questions to non-approved mentors | `e91db1a` |
 | B9 | Medium | Rejected applicants could never re-apply; suspension unused | `e91db1a` |
@@ -97,6 +99,8 @@ Each open issue lists description, affected files, severity, root cause, propose
 | P3 | Medium | Invalid `@secret` env reference in `vercel.json` | `da34297` |
 | P7 | Medium | Tests could run against the remote Neon DB | `4bf39c8` |
 
+Also fixed in `1156f7d` (Phase 7, no earlier ID): bare "Loading…" text on 16 pages and sections (now placeholders announced to screen readers); every page shared one browser tab title; no skip-to-content link; the browser `confirm()` dialog for deleting an idea (now the in-page confirmation); error and success banners not announced to screen readers; starting a roadmap gave no link to it and a failed start replaced the whole idea page with an error; idea prices unformatted (now Indian grouping, for example ₹1,50,000); unlabelled hours slider, skill and interest chips with no selected state, step buttons all named just "Mark as complete"; step buttons shown to visitors who cannot use them; double-clicking a step could send two requests; phone menu button had no state, was too small and stayed open after navigating; the Report, Save-idea and proficiency controls were too small to tap; the missing-roadmap and idea-not-found pages gave no way forward; a deleted-idea message and empty state were missing on the admin ideas page.
+
 Also fixed in `aa76455` (Phase 6, no earlier ID): dashboard labels that hid what was counted (learners only, drafts included in the idea total); no audit entries for idea, roadmap, resource create/delete or report actions; audit log capped at 100 entries with raw IDs; no feedback or audit screens; reports could point at items that do not exist and could be filed repeatedly; deleting a missing idea was an unhandled database error.
 
 Also fixed in `77c6a0f` (found during browser verification, no earlier ID): roadmap list emptying after a step toggle, profile edit erasing saved data, route-guard flash, idea-card purged Tailwind class, nested button-in-link markup, unassociated form labels, demo credentials shown on the production login page.
@@ -107,4 +111,4 @@ Superseded or informational: **P2** (counted under N6), **P4/P5** (counted under
 
 ## 3. Verification status of fixes
 
-Every fixed item above is covered by the 165-test backend suite (57 of them added in Phases 5 and 6 and mutation-checked, meaning each rule was deliberately broken once to confirm a test fails) or by a real-browser run. The committed browser runs are `e2e/phase5-mentorship.mjs` (34 checks) and `e2e/phase6-admin.mjs` (20 checks). The earlier Phase 3 and 4 browser runs (50 and 37 checks) were not committed and cannot be re-run; turning them into a committed suite is in roadmap Phase 8.
+Every fixed item above is covered by the 165-test backend suite (57 of them added in Phases 5 and 6 and mutation-checked, meaning each rule was deliberately broken once to confirm a test fails) or by a real-browser run. The committed browser runs are `e2e/phase5-mentorship.mjs` (34 checks), `e2e/phase6-admin.mjs` (20 checks), `e2e/phase7-ux.mjs` (17 checks; the request-loop check was mutation-tested: restoring the old code makes it fail with 2,832 requests in 2.5 seconds) and the strict responsive and accessibility sweep `e2e/ux-audit.mjs` (62 page views, no findings). The earlier Phase 3 and 4 browser runs (50 and 37 checks) were not committed and cannot be re-run; turning them into a committed suite is in roadmap Phase 8.

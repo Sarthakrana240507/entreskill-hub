@@ -1,6 +1,6 @@
 # EntreSkill Hub — Development Roadmap
 
-Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `aa76455`.
+Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `1156f7d`.
 
 **Rules for every phase:** modify the existing project only; keep the current design and CSS; reuse existing components; never force-push; never commit secrets; never write to the live Neon database or redeploy by hand without approval; push each phase only after lint, tests and build pass; stop and report if blocked.
 
@@ -15,7 +15,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | 4 | Business ideas and roadmaps | 🟡 Working; pagination and admin idea form left |
 | 5 | Resources and mentorship | ✅ Delivered in `e91db1a` |
 | 6 | Admin dashboard and management | ✅ Delivered in `aa76455` (admin idea editing stays with Phase 4) |
-| 7 | UX and reliability | ⬜ Not started |
+| 7 | UX and reliability | ✅ Delivered in `1156f7d` |
 | 8 | Testing and hardening | 🟡 Backend suite done; frontend and E2E left |
 | 9 | Deployment and final release | ⬜ Not started |
 
@@ -90,13 +90,20 @@ Plan for taking the existing application to production quality, using the Phase 
 - **Audit action names:** `ACTIVATE_USER`, `DEACTIVATE_USER`, `MENTOR_APPROVED / REJECTED / SUSPENDED`, `RESOURCE_CREATED / APPROVED / REJECTED / DELETED`, `IDEA_CREATED / UPDATED / DELETED`, `ROADMAP_CREATED / UPDATED`, `REPORT_IN_REVIEW / RESOLVED / DISMISSED`.
 - **Reports about mentors** use the mentor profile id (the same id sessions and questions use).
 - **Evidence:** 165 backend tests (28 new, six rules mutation-checked), lint clean, `tsc` and `next lint` clean, 24-page production build, a 20-check real-Chrome run of the admin screens (`e2e/phase6-admin.mjs`) and the Phase 5 run still 34/34.
-- **Not in this phase:** the admin idea form with skills, interests and roadmap steps, and the pager on the public ideas list stay in Phase 4's remaining list (F5, N8). Bookmark management (F8) is in Phase 7.
+- **Not in this phase:** the admin idea form with skills, interests and roadmap steps, and the pager on the public ideas list stay in Phase 4's remaining list (F5, N8). Bookmark management (F8) was finished in Phase 7.
 
-## Phase 7 — UX and reliability
+## Phase 7 — UX and reliability ✅
 
-- **Left:** loading skeletons and empty states where missing, success feedback, confirmation before destructive actions, duplicate-submit prevention, mobile navigation check, keyboard and focus review, date and currency formatting, friendlier API error messages. Remove or wire any control that does nothing.
-- **Constraint:** same palette, fonts, spacing and components; no redesign.
-- **Acceptance:** every page reviewed at mobile and desktop widths, with no dead buttons.
+- **Method:** `e2e/ux-audit.mjs` opens every page as visitor, learner, mentor and admin at 375 px and 1280 px (62 page views) and reports sideways scrolling, console errors, failed API calls, unnamed controls and fields, dead links, generic titles and tap targets under 32 px. The first run found the issues below; the final run reports none.
+- **Delivered (`1156f7d`):**
+  - **Bug found by the sweep:** an approved mentor opening `/mentors/apply` caused an endless request loop (N13, introduced in Phase 5). Fixed and covered by a check that fails if the loop returns.
+  - **Phone layout:** admin pages no longer widen the page (the section links scroll sideways); the menu button is labelled and larger, shows its state, closes on Escape and when a link is used; tap targets raised to about 32 px or more.
+  - **Idea and roadmap flow:** Save / Saved on the idea page, saved ideas removable from the dashboard (F8), "Open your roadmap" after starting, steps are labelled toggle buttons that cannot be double-sent, helpful pages when an idea or roadmap cannot be shown, prices in Indian format.
+  - **Feedback and safety:** in-page confirmation instead of the browser dialog when deleting an idea, deleted and empty-list messages, error banners announced to screen readers, loading placeholders instead of bare "Loading…".
+  - **Keyboard and titles:** skip-to-content link, labelled slider, selected state on skill and interest chips, a browser tab title per page.
+- **Controls that did nothing:** none were found. The sweep checks every link and button for a destination or a name; the one nameless control it found (step markers shown to visitors) is now plain, non-interactive markup.
+- **Evidence:** frontend `tsc` and `next lint` clean, production build, `e2e/phase7-ux.mjs` 17/17, `e2e/ux-audit.mjs` 62 page views with no findings, `e2e/phase5-mentorship.mjs` 34/34 and `e2e/phase6-admin.mjs` 20/20 re-run on the final build. No backend code changed (165 backend tests unchanged).
+- **Not in this phase (stays on the plan):** the admin idea form with skills, interests and roadmap steps (F5) and the pager on the public ideas list (N8) from Phase 4; a "friendlier" wording pass on server-side error messages was limited to the pages touched (the shared `apiErrorMessage` already turns validation details and network failures into readable text).
 
 ## Phase 8 — Testing and hardening
 

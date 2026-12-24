@@ -1,12 +1,12 @@
 # EntreSkill Hub — Bug Tracker
 
-- **Updated:** 2026-12-24 (commit `1156f7d`)
+- **Updated:** 2026-12-24 (Phase 8)
 - **Severity:** Critical (security or data loss, or app unusable) · High · Medium · Low
 - **IDs:** A = auth/authz, B = backend API, D = database, F = frontend, P = deployment/CI, N = found or confirmed in the 2026-12-24 audit.
 - **Phase** refers to [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 - Original root causes and fix write-ups for fixed items are in [AUDIT_HISTORY.md](AUDIT_HISTORY.md).
 
-Totals: **61 tracked · 43 fixed · 18 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision).
+Totals: **68 tracked · 54 fixed · 14 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision). Phase 8 closed N4, N11, D3 and D4 and found and fixed seven more (N15–N21).
 
 ---
 
@@ -21,12 +21,10 @@ Each open issue lists description, affected files, severity, root cause, propose
 | **N1** | **Critical** | Frontend runs `next@14.2.5`, which has critical and high advisories (image optimizer, DoS, response injection). `frontend/package.json` | Version pinned exactly at an old patch | Bump to `14.2.35` (same major). Do not jump to Next 15. | `npm audit`, `tsc`, lint, build, then a browser run of the main routes | 1 |
 | **N2** | High | `axios` (frontend) high advisory, plus transitive `follow-redirects`, `nanoid`, `postcss`, `source-map-js`. `frontend/package-lock.json` | Outdated lockfile | `npm update axios` and lockfile refresh; no API change | Same as N1; login and refresh-interceptor flow in a browser | 1 |
 | **N3** | High | Backend advisories: direct `compression`, `js-yaml`, `morgan`, `swagger-jsdoc`; transitive `tar` (via `bcrypt` → `node-pre-gyp`), `cross-spawn`, `proxy-addr`, `body-parser`, `brace-expansion`, `fast-uri`. `backend/package-lock.json` | Outdated lockfile | `npm audit fix` (non-breaking only), re-run all tests. Check that `bcrypt` still installs on Render's Node. | 108 tests, lint, local boot, `/health/ready` | 1 |
-| **N4** | High | `zod@3` advisory (memory exhaustion on huge collections) in both apps. Fix is Zod 4, a breaking major. | Upstream advisory | Frontend: remove (see N11). Backend: evaluate the Zod 4 migration cost, or keep 3.x and cap request body (already 1 MB) and document the residual risk. | If migrated: all validator tests | 8 |
 | **N5** | Medium | CI uses Node 18 (EOL); no `npm audit` step; no explicit `tsc` step. `.github/workflows/ci.yml` | Written before the stack was audited | Node 20; add `tsc --noEmit` and a non-blocking `npm audit` step; fix the port | Push to a branch and confirm CI green | 1 |
 | **N6** | Medium | `backend/Dockerfile` has no `.dockerignore`, so `node_modules` and `.env` enter the build context; base image is Node 18 (EOL); `migrate deploy` is not run. `backend/Dockerfile` | Missing file | Add `.dockerignore` (`node_modules`, `.env*`, `coverage`); move to `node:20-alpine`; document the migrate step | `docker build` if Docker is available; otherwise review only (state that) | 9 |
 | **N7** | Low | `render.yaml` build uses `npm install` rather than `npm ci`, so installs are not reproducible. `render.yaml` | Blueprint default | Use `npm ci`. **Changing it redeploys production, so it needs your approval.** | Render build log | 9 |
 | **N10** | Medium | The 10 `.docx` documents (PRD, SRS, API, guides) predate the fixes and say port 5000 and other outdated things. `docs/*.docx` | Not updated with the code | Add Markdown equivalents for what changed (API reference, deployment, testing); leave the `.docx` files in place | Link and command check | 9 |
-| **N11** | Low | Frontend declares `zod` but nothing imports it. `frontend/package.json` | Leftover dependency | Remove it (also clears a frontend advisory) | Build, grep for imports | 1 |
 | **N12** | Medium | The API allows 200 requests per IP per 15 minutes (`RATE_LIMIT_MAX`). People on a shared network (a campus or classroom) share that budget, and normal browsing of the app can use it up (found when a 3-user browser run on one IP hit HTTP 429). `backend/src/config/env.js`, `rateLimiter.js` | One global per-IP limit sized for single users | Raise the default (for example 600), keep it env-tunable, keep the stricter login and register limits; the header badge already polls only every 5 minutes. Changing the value on Render needs your approval. | Rate-limit test; load a page sequence and count requests | 9 |
 | **A10** | **Needs your input** | The seed script once created demo accounts (admin, mentor, user) all with password `Password1`. The script no longer does this in production, but the Neon database may still contain them. | Earlier seed behaviour | **You** run `SELECT email, role FROM users;` in the Neon console and tell me the result. If they exist, deactivate them or change their passwords. I will not touch the live database without approval. | Confirm no known-password admin exists | 2 |
 
@@ -42,8 +40,6 @@ Each open issue lists description, affected files, severity, root cause, propose
 | ID | Sev | Description and affected files | Root cause | Proposed solution | Testing requirement | Phase |
 |---|---|---|---|---|---|---|
 | **B13** | Low | Swagger `paths.yaml` documents fewer paths than the 53 route handlers. `backend/src/docs/paths.yaml` | Docs lag routes | Script that diffs registered routes against documented paths; fill the gaps | The diff script reports 0 gaps | 9 |
-| **D3** | Low | `Resource.uploadedById`, `BusinessIdea.createdById`, `AuditLog.targetId` have no FK. Orphans are possible. `schema.prisma` | Deliberate loose coupling | Keep for `AuditLog`; add FK with `SET NULL` for the other two via an additive migration, after checking existing data | Migration against a copy of the data; never destructive | 8 |
-| **D4** | Low | `SkillProfile.budgetRange` is a free string validated only in Zod. `schema.prisma` | Early modelling | Keep the string (an enum needs a data migration of live rows); enforce the allowed values in Zod only | Validator test | 8 |
 
 ### Frontend
 
@@ -58,6 +54,17 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Issue | Fixed in |
 |---|---|---|---|
+| N15 | High | Ticking several roadmap steps at once could leave the stored progress percentage too low (lost update): each request counted only its own uncommitted change | `8d01290` |
+| N16 | Medium | Double clicks and simultaneous calls: starting a roadmap or saving an idea answered 409/404, and several answers to one question could overwrite each other. Start and save are now idempotent; the first answer is final and a second gets 409 | `8d01290` |
+| N17 | High | A very large `page` number made every list endpoint return HTTP 500. `page` is capped at 1,000,000 and body arrays at 200 entries | `8d01290` |
+| N18 | Medium | Lists had no tiebreaker, so rows with equal sort values could repeat or go missing between pages (the mentor directory returned duplicates) | `8d01290` |
+| N19 | Medium | Idea lists did not report which ideas the signed-in user had saved, so after a reload a saved idea offered "Add bookmark" and a click removed it (found by the new journey test). Lists now return `isBookmarked` | `8d01290` |
+| N20 | Medium | Editing a roadmap recalculated each enrolled learner in a loop inside one transaction, which would hit the time limit for large cohorts. Now one set-based statement | `8d01290` |
+| N21 | Low | Test infrastructure: on macOS the backend suite failed about one run in six, because another local program was listening on a port the test server was given. Tests now share one server bound to 127.0.0.1 per file (`jest.setupAfterEnv.js`); 20 consecutive full runs passed | `8d01290` |
+| N4 | High | `zod@3` advisory. Backend moved to Zod 4.6.7 (one code change, `err.issues`); the unused frontend copy was removed (N11) | `8d01290` |
+| N11 | Low | Unused `zod` dependency removed from the frontend | `8d01290` |
+| D3 | Low | `BusinessIdea.createdById` and `Resource.uploadedById` now have foreign keys with `ON DELETE SET NULL` (migration `20261224090000_owner_foreign_keys`; it first clears only pointers to accounts that no longer exist). `AuditLog.targetId` stays loose on purpose | `0738e9f` |
+| D4 | Low | `budgetRange` stays a string column; the Zod schema already accepts only the four allowed values, so no data migration is needed | no change |
 | N13 | High | An approved mentor opening `/mentors/apply` triggered an endless request loop (thousands per second) that used up the per-IP rate limit. Found by the Phase 7 sweep; the bug came from Phase 5 | `1156f7d` |
 | N14 | Medium | Admin pages were wider than a phone screen (fixed-width side menu, hidden table heading outside its scroll box) | `1156f7d` |
 | F8 | Medium | No way to manage bookmarks: the idea page now has a Save / Saved button and the dashboard lists saved ideas with a Remove button | `1156f7d` |
@@ -111,4 +118,13 @@ Superseded or informational: **P2** (counted under N6), **P4/P5** (counted under
 
 ## 3. Verification status of fixes
 
-Every fixed item above is covered by the 165-test backend suite (57 of them added in Phases 5 and 6 and mutation-checked, meaning each rule was deliberately broken once to confirm a test fails) or by a real-browser run. The committed browser runs are `e2e/phase5-mentorship.mjs` (34 checks), `e2e/phase6-admin.mjs` (20 checks), `e2e/phase7-ux.mjs` (17 checks; the request-loop check was mutation-tested: restoring the old code makes it fail with 2,832 requests in 2.5 seconds) and the strict responsive and accessibility sweep `e2e/ux-audit.mjs` (62 page views, no findings). The earlier Phase 3 and 4 browser runs (50 and 37 checks) were not committed and cannot be re-run; turning them into a committed suite is in roadmap Phase 8.
+Every fixed item above is covered by the backend suite (351 tests after Phase 8; 165 before it) (57 of them added in Phases 5 and 6 and mutation-checked, meaning each rule was deliberately broken once to confirm a test fails) or by a real-browser run. The committed browser runs are `e2e/phase5-mentorship.mjs` (34 checks), `e2e/phase6-admin.mjs` (20 checks), `e2e/phase7-ux.mjs` (17 checks; the request-loop check was mutation-tested: restoring the old code makes it fail with 2,832 requests in 2.5 seconds) and the strict responsive and accessibility sweep `e2e/ux-audit.mjs` (62 page views, no findings). The earlier Phase 3 and 4 browser runs (50 and 37 checks) were not committed and cannot be re-run; turning them into a committed suite is in roadmap Phase 8.
+
+### Phase 8 evidence
+
+- Backend: 14 suites, 351 tests pass on Zod 4 (new: 12 concurrency, 117 pagination boundaries, 49 security, 7 data-integrity). The full suite ran 20 times in a row without a failure.
+- Frontend: 68 component and route-guard tests (`npm test`, now a CI step), `tsc`, lint and build clean.
+- Browser: `npm run suite` in `e2e/` builds a throw-away database and runs all five scripts: phase5 34/34, phase6 18/18 (2 not applicable), phase7 17/17, journey 15/15, ux-audit 62 page views with no findings.
+- Mutation checks: for the security, route-guard and recalculation tests, a protection was removed on purpose and the matching test was confirmed to fail, then restored.
+- Query review: no per-row query loops on read paths. On 400,000 audit rows the first audit-log page took 24 ms before the new sort indexes and 0.02 ms after; the same for feedback, reports and users.
+- Details of the security work: [SECURITY_REVIEW.md](SECURITY_REVIEW.md).

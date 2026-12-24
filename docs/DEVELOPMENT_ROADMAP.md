@@ -1,6 +1,6 @@
 # EntreSkill Hub — Development Roadmap
 
-Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 at commit `1156f7d`.
+Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 (Phase 8).
 
 **Rules for every phase:** modify the existing project only; keep the current design and CSS; reuse existing components; never force-push; never commit secrets; never write to the live Neon database or redeploy by hand without approval; push each phase only after lint, tests and build pass; stop and report if blocked.
 
@@ -16,7 +16,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | 5 | Resources and mentorship | ✅ Delivered in `e91db1a` |
 | 6 | Admin dashboard and management | ✅ Delivered in `aa76455` (admin idea editing stays with Phase 4) |
 | 7 | UX and reliability | ✅ Delivered in `1156f7d` |
-| 8 | Testing and hardening | 🟡 Backend suite done; frontend and E2E left |
+| 8 | Testing and hardening | ✅ Delivered in `8d01290` |
 | 9 | Deployment and final release | ⬜ Not started |
 
 ---
@@ -105,17 +105,17 @@ Plan for taking the existing application to production quality, using the Phase 
 - **Evidence:** frontend `tsc` and `next lint` clean, production build, `e2e/phase7-ux.mjs` 17/17, `e2e/ux-audit.mjs` 62 page views with no findings, `e2e/phase5-mentorship.mjs` 34/34 and `e2e/phase6-admin.mjs` 20/20 re-run on the final build. No backend code changed (165 backend tests unchanged).
 - **Not in this phase (stays on the plan):** the admin idea form with skills, interests and roadmap steps (F5) and the pager on the public ideas list (N8) from Phase 4; a "friendlier" wording pass on server-side error messages was limited to the pages touched (the shared `apiErrorMessage` already turns validation details and network failures into readable text).
 
-## Phase 8 — Testing and hardening
+## Phase 8 — Testing and hardening ✅
 
-- **Done:** 108 backend tests (unit, integration, authorization matrix, validation, rate limits, user journey).
-- **Left:**
-  - Commit the earlier browser checks as a repeatable E2E suite covering the 15-step journey
-  - Frontend component and route-guard tests
-  - Concurrency and pagination-boundary tests
-  - N4 decide on Zod 4 for the backend or document the risk
-  - D3 additive FK migration, after checking existing data
-  - Query review for N+1 and index coverage
-- **Acceptance:** all tests green; security review (IDOR, privilege escalation, mass assignment) recorded.
+- **Delivered (`8d01290`):**
+  - **Backend tests:** 165 → 351. New suites cover concurrency (12), pagination boundaries across every list (117), a security review (49: mass assignment, IDOR, privilege escalation, hostile input) and data integrity (7).
+  - **Frontend tests:** 68 component and route-guard tests with Vitest; CI now runs them.
+  - **Repeatable browser suite:** `npm run suite` in `e2e/` creates a throw-away database, builds and starts both apps, runs the five scripts (including the new 15-step learner journey) and cleans up.
+  - **Bugs found and fixed** (N15–N21): lost progress updates, double-submit races, HTTP 500 on huge page numbers, unstable list order, saved-idea state lost in lists, a roadmap edit that would time out for big cohorts, a flaky test setup on macOS.
+  - **N4:** backend on Zod 4.6.7. **N11:** unused frontend `zod` removed. **D3:** foreign keys with `SET NULL` for idea creator and resource uploader (`0738e9f`, a separate commit). **D4:** keep the string, the validator already enforces the values. **Indexes:** newest-first indexes on audit log, feedback and reports (measured 24 ms → 0.02 ms on 400,000 rows).
+  - **Security review:** [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+- **Acceptance met:** all tests green; security review recorded.
+- **Not in this phase:** the dependency upgrades N1–N3 (Next, axios, backend `npm audit fix`), F3 token storage, A9 email verification, F5 and N8.
 
 ## Phase 9 — Deployment and release
 

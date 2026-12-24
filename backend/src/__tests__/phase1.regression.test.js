@@ -1,6 +1,6 @@
 /**
  * Regression tests for the Phase 1 backend stabilization fixes
- * (see docs/PROJECT_AUDIT.md for the finding IDs referenced below).
+ * (see docs/BUG_TRACKER.md for the finding IDs referenced below).
  *
  * Runs against the isolated test database enforced by jest.setup.js.
  * All rows created here are removed in afterAll.

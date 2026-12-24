@@ -86,7 +86,19 @@ See **`docs/Deployment_Guide.docx`** for a complete, copy-paste walkthrough cove
 
 ## Documentation
 
-All documents live in `docs/` as polished `.docx` files:
+### Engineering documents (Markdown, kept current with the code)
+
+| Document | Contents |
+|---|---|
+| [`docs/PROJECT_AUDIT.md`](docs/PROJECT_AUDIT.md) | Current baseline: build/test results, live-site check, feature status, security review |
+| [`docs/BUG_TRACKER.md`](docs/BUG_TRACKER.md) | Every issue with severity, root cause, fix and test; open and fixed |
+| [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) | Phase 0–9 plan with what is done and what is left |
+| [`docs/EXISTING_ARCHITECTURE.md`](docs/EXISTING_ARCHITECTURE.md) | System, API, database, frontend and deployment architecture |
+| [`docs/AUDIT_HISTORY.md`](docs/AUDIT_HISTORY.md) | Log of the earlier audit and fix phases |
+
+### Original project documents
+
+These `.docx` files in `docs/` were written before the later fixes, so treat the Markdown documents above as the source of truth where they differ:
 
 | Document | Contents |
 |---|---|

@@ -1,6 +1,6 @@
 /**
  * Phase 2 — authentication, authorization and security tests.
- * See docs/PROJECT_AUDIT.md for the finding IDs (A2…A11, D1) referenced below.
+ * See docs/BUG_TRACKER.md for the finding IDs (A2…A11, D1) referenced below.
  * Runs against the isolated test database enforced by jest.setup.js.
  */
 const crypto = require('crypto');

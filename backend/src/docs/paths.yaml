@@ -5,7 +5,7 @@ paths:
   /auth/register:
     post:
       tags: [Auth]
-      summary: Register a new account (USER or MENTOR)
+      summary: Register a new learner account (always a USER; a mentor applies afterwards through /mentors/apply)
       security: []
       requestBody:
         required: true
@@ -18,7 +18,6 @@ paths:
                 name: { type: string, example: "Asha Verma" }
                 email: { type: string, example: "asha@example.com" }
                 password: { type: string, example: "StrongPass1" }
-                role: { type: string, enum: [USER, MENTOR], example: "USER" }
       responses:
         '201': { description: Account created }
         '409': { description: Email already registered }
@@ -82,6 +81,22 @@ paths:
       responses:
         '200': { description: Current user }
         '401': { description: Unauthorized }
+    patch:
+      tags: [Auth]
+      summary: Change the caller's display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100, example: "Asha Verma" }
+      responses:
+        '200': { description: "Updated user (data.user)" }
+        '401': { description: Not signed in }
+        '422': { description: Validation failed }
 
   /profile/skills:
     get:
@@ -412,7 +427,7 @@ paths:
   /mentors/me/mentees:
     get:
       tags: [Mentors]
-      summary: Mentor dashboard — mentee engagement (questions, sessions)
+      summary: Mentor dashboard — mentee engagement (questions, sessions) (Mentor only)
       responses:
         '200': { description: Engagement summary }
 
@@ -426,7 +441,7 @@ paths:
   /questions/{id}/answer:
     patch:
       tags: [Q&A]
-      summary: Mentor answers a question
+      summary: An approved mentor answers a question addressed to them or to nobody in particular; the first answer is final (409 afterwards) (Mentor only)
       parameters:
         - in: path
           name: id
@@ -445,7 +460,7 @@ paths:
   /sessions/{id}:
     patch:
       tags: [Mentorship Sessions]
-      summary: Mentor confirms, completes, or cancels a session
+      summary: The mentor confirms, completes or cancels a session; the learner who requested it can only cancel (Mentor or requester)
       parameters:
         - in: path
           name: id
@@ -507,3 +522,182 @@ paths:
       summary: List the caller's notifications
       responses:
         '200': { description: Notifications }
+
+  # ---- Added in Phase 9 so every registered route is documented (checked by `npm run docs:check`) ----
+
+  /auth/change-password:
+    patch:
+      tags: [Auth]
+      summary: Change the caller's password; every refresh token is revoked, so the caller must sign in again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, description: "8-72 characters with an uppercase letter and a number; must differ from the current one" }
+      responses:
+        '200': { description: Password updated }
+        '400': { description: Current password is incorrect }
+        '401': { description: Not signed in }
+        '422': { description: Validation failed }
+
+  /resources/{id}:
+    delete:
+      tags: [Learning Resources]
+      summary: Delete a resource (the uploader, or an admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Resource deleted }
+        '403': { description: Not the uploader }
+        '404': { description: Resource not found }
+
+  /resources/mine/uploaded:
+    get:
+      tags: [Learning Resources]
+      summary: The caller's own uploads in every status (Mentor or Admin)
+      responses:
+        '200': { description: "Resources (data.resources)" }
+        '403': { description: Not a mentor or admin }
+
+  /mentors/{id}:
+    get:
+      tags: [Mentors]
+      summary: One approved mentor's public profile
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Mentor (data.mentor)" }
+        '404': { description: Not found, or the mentor is not approved }
+
+  /mentors/me/application:
+    get:
+      tags: [Mentors]
+      summary: The caller's own mentor application, with its status and any rejection reason
+      responses:
+        '200': { description: "data.mentorProfile (null when the caller has not applied)" }
+        '401': { description: Not signed in }
+
+  /mentors/applications:
+    get:
+      tags: [Mentors]
+      summary: Mentor applications by status (Admin only)
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [PENDING, APPROVED, REJECTED, SUSPENDED], default: PENDING }
+      responses:
+        '200': { description: "Applications (data.applications)" }
+        '403': { description: Not an admin }
+
+  /mentors/applications/pending:
+    get:
+      tags: [Mentors]
+      summary: Pending mentor applications (Admin only; the same as status=PENDING)
+      responses:
+        '200': { description: "Applications (data.applications)" }
+        '403': { description: Not an admin }
+
+  /questions/mine:
+    get:
+      tags: [Questions]
+      summary: Questions the caller asked, and for a mentor the questions addressed to them
+      responses:
+        '200': { description: "Questions (data.questions)" }
+        '401': { description: Not signed in }
+
+  /sessions/mine:
+    get:
+      tags: [Mentorship Sessions]
+      summary: Sessions the caller requested, and for a mentor the sessions requested with them
+      responses:
+        '200': { description: "Sessions (data.sessions)" }
+        '401': { description: Not signed in }
+
+  /notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Mark all of the caller's notifications read
+      responses:
+        '200': { description: "Number changed (data.updated)" }
+
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark one of the caller's notifications read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Notification (data.notification)" }
+        '404': { description: Not found, or it belongs to someone else }
+
+  /admin/resources/pending:
+    get:
+      tags: [Admin]
+      summary: Resources waiting for review (Admin only)
+      responses:
+        '200': { description: "Resources (data.resources)" }
+        '403': { description: Not an admin }
+
+  /admin/reports/{id}:
+    patch:
+      tags: [Admin]
+      summary: Move a report to IN_REVIEW, RESOLVED or DISMISSED, with an optional note (Admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [IN_REVIEW, RESOLVED, DISMISSED] }
+                resolutionNote: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: "Updated report (data.report)" }
+        '404': { description: Report not found }
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Newest-first record of admin actions (Admin only)
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: action, schema: { type: string } }
+        - { in: query, name: targetType, schema: { type: string } }
+        - { in: query, name: from, schema: { type: string, format: date-time } }
+        - { in: query, name: to, schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: "Entries with resolved target names, plus pagination" }
+        '422': { description: Bad filter (for example from is after to) }
+
+  /admin/feedback:
+    get:
+      tags: [Admin]
+      summary: Platform feedback, newest first (Admin only)
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { in: query, name: rating, schema: { type: integer, minimum: 1, maximum: 5 } }
+      responses:
+        '200': { description: "Feedback with the author's name, plus pagination" }

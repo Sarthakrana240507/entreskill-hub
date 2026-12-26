@@ -25,11 +25,12 @@ Both parts redeploy automatically on every push to `main`:
 
 ```
 EntreSkillHub/
-├── backend/              Express.js REST API (Node 18, Prisma, PostgreSQL)
+├── backend/              Express.js REST API (Node 20, Prisma, PostgreSQL)
 ├── frontend/             Next.js 14 application (React, Tailwind CSS)
-├── docs/                 PRD, SRS, Technical Report, API docs, guides (see below)
+├── docs/                 Engineering docs (Markdown) and the original project documents (see below)
+├── e2e/                  Real-browser end-to-end suite (local database only)
 ├── render.yaml           One-click Render deployment blueprint (backend + DB)
-├── .github/workflows/    CI pipeline (lint, test, build on every push)
+├── .github/workflows/    CI pipeline (lint, test, build, type check on every push)
 └── README.md             You are here
 ```
 
@@ -54,7 +55,7 @@ Demo accounts created by the seed script (password for all: `Password1`):
 | Mentor | mentor@entreskillhub.com     |
 | User   | user@entreskillhub.com       |
 
-API documentation (Swagger UI) is available at `http://localhost:5000/api-docs` once the backend is running.
+API documentation (Swagger UI) is available at `http://localhost:5000/api-docs` once the backend is running (off in production unless `ENABLE_API_DOCS=true`).
 
 ### 2. Frontend
 
@@ -69,20 +70,23 @@ npm run dev                 # http://localhost:3000
 
 ```bash
 cd backend
-npm test                    # full suite: unit + integration + end-to-end
-npm test -- --coverage      # with a coverage report
+cp .env.test.example .env.test   # set TEST_DATABASE_URL to a LOCAL database whose name contains "test"
+npx prisma migrate deploy        # with DATABASE_URL set to that same database
+npm test                         # 15 suites, 356 tests; add -- --coverage for a report
+npm run docs:check               # every route is documented in the OpenAPI file
+
+cd ../frontend && npm test       # component and route-guard tests (Vitest)
+
+cd ../e2e && npm install && npm run suite   # real-browser checks on a throw-away local database
 ```
 
-Unit tests run with no database required. Integration and end-to-end tests need `DATABASE_URL` pointed at a real
-(disposable/test) PostgreSQL instance — they auto-skip gracefully if one isn't configured.
+The backend tests create and delete real rows, so `backend/jest.setup.js` **refuses to run** unless the database is
+local and its name contains `test`. They never read `backend/.env`. See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
 ## Deployment
 
-See **`docs/Deployment_Guide.docx`** for a complete, copy-paste walkthrough covering:
-- Provisioning a managed PostgreSQL database (Neon/Supabase/Render)
-- Deploying the backend (Render, using the included `render.yaml` blueprint or Dockerfile)
-- Deploying the frontend (Vercel)
-- Post-deployment verification checklist
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): configuration, first-time setup, releasing a change, the read-only
+smoke test, database migrations, Docker and troubleshooting. A push to `main` deploys to production.
 
 ## Documentation
 
@@ -95,6 +99,12 @@ See **`docs/Deployment_Guide.docx`** for a complete, copy-paste walkthrough cove
 | [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) | Phase 0–9 plan with what is done and what is left |
 | [`docs/EXISTING_ARCHITECTURE.md`](docs/EXISTING_ARCHITECTURE.md) | System, API, database, frontend and deployment architecture |
 | [`docs/AUDIT_HISTORY.md`](docs/AUDIT_HISTORY.md) | Log of the earlier audit and fix phases |
+| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Learner, mentor and admin walkthrough of the current app |
+| [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Every endpoint, generated from the OpenAPI file (Swagger UI at `/api-docs` locally) |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Configuration, release steps, smoke test, migrations, Docker |
+| [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) | What is tested, how, and the results |
+| [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) | Security review: IDOR, privilege escalation, mass assignment, accepted risks |
+| [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) | What the product does not do yet, and risks accepted at release |
 
 ### Original project documents
 
@@ -115,9 +125,9 @@ These `.docx` files in `docs/` were written before the later fixes, so treat the
 ## Technology Stack
 
 - **Frontend:** Next.js 14 (App Router), React 18, Tailwind CSS, Axios
-- **Backend:** Node.js 18, Express.js 4, Zod validation, JWT auth, Winston logging
+- **Backend:** Node.js 20, Express.js 4, Zod 4 validation, JWT auth, Winston logging
 - **Database:** PostgreSQL, accessed via Prisma ORM
-- **Testing:** Jest, Supertest
+- **Testing:** Jest, Supertest (backend), Vitest and Testing Library (frontend), Playwright-driven Chrome (browser suite)
 - **CI/CD:** GitHub Actions
 - **Deployment targets:** Vercel (frontend), Render/any Node host + Dockerfile (backend), any managed Postgres
 

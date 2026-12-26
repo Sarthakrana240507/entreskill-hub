@@ -9,6 +9,8 @@
     "test": "jest --runInBand --detectOpenHandles",
     "test:watch": "jest --watch",
     "lint": "eslint src",
+    "docs:check": "node scripts/check-api-docs.js",
+    "docs:generate": "node scripts/generate-api-reference.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
@@ -25,7 +27,7 @@
   "license": "MIT",
   "dependencies": {
     "@prisma/client": "^5.20.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "compression": "^1.7.4",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",

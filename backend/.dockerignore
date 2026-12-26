@@ -1,0 +1,16 @@
+# Keep secrets and host-built files out of the image build context.
+node_modules
+npm-debug.log*
+coverage
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+.git
+*.log
+src/__tests__
+jest.config.js
+jest.setup.js
+jest.setupAfterEnv.js
+README.md

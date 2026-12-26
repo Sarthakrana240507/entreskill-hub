@@ -41,7 +41,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "18"
+          node-version: "20"
           cache: "npm"
           cache-dependency-path: backend/package-lock.json
 
@@ -60,6 +60,11 @@ jobs:
       - name: Run tests with coverage
         run: npm test -- --coverage
 
+      # Reports known advisories in production dependencies without blocking the build (an advisory that
+      # appears upstream tomorrow should not turn an unrelated change red). Read the log when it lists any.
+      - name: Dependency audit (report only)
+        run: npm audit --omit=dev || true
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:
@@ -75,7 +80,7 @@ jobs:
         working-directory: frontend
 
     env:
-      NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+      NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1  # build-time placeholder; the backend default port is 5000
 
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +88,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "18"
+          node-version: "20"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
@@ -98,3 +103,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # After the build, which generates next-env.d.ts that tsc needs.
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Dependency audit (report only)
+        run: npm audit --omit=dev || true

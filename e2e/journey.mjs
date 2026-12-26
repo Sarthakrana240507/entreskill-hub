@@ -217,7 +217,10 @@ await check("15. the name is changed, the learner logs out, signs back in and fi
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("**/dashboard");
   await visible(page.getByRole("heading", { name: new RegExp(`Welcome back, ${learner.name.split(" ")[0]}`) }));
-  assert((await page.locator("main").innerText()).includes(ideaTitle), "the roadmap is missing after logging back in");
+  // The greeting renders before the dashboard data arrives, so wait for the roadmap rather than reading the page at once.
+  await page.locator("main").getByText(ideaTitle).first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {
+    throw new Error("the roadmap is missing after logging back in");
+  });
 });
 
 await browser.close();

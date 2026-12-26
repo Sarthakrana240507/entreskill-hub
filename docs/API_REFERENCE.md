@@ -39,7 +39,7 @@ The "Access" column says who may call the route: **Public** (no token needed), *
 
 | Method | Path | What it does | Access | Query parameters | Responses |
 |---|---|---|---|---|---|
-| GET | `/ideas` | List business ideas (filterable, paginated). Pass recommended=true while authenticated for a personalized, ranked list. | Public | `recommended`, `category`, `difficulty`, `search`, `page`, `limit` | 200 |
+| GET | `/ideas` | List business ideas (filterable, paginated). Pass recommended=true while authenticated for a personalized, ranked list. | Public | `recommended`, `category`, `difficulty`, `search`, `includeDrafts`, `page`, `limit` | 200 |
 | POST | `/ideas` | Create a business idea (Admin only) | Admin | – | 201, 403 |
 | GET | `/ideas/{id}` | Get a single business idea, with roadmap and approved resources | Public | – | 200, 404 |
 | PATCH | `/ideas/{id}` | Update a business idea (Admin only) | Admin | – | 200 |

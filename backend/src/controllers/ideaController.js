@@ -37,7 +37,7 @@ async function withBookmarkFlags(ideas, user) {
 }
 
 const listIdeas = asyncHandler(async (req, res) => {
-  const { page, limit, category, difficulty, search, recommended } = req.query;
+  const { page, limit, category, difficulty, search, recommended, includeDrafts } = req.query;
 
   if (recommended && req.user) {
     const ranked = await getRankedRecommendations(req.user.id, { category, difficulty, search });
@@ -50,7 +50,8 @@ const listIdeas = asyncHandler(async (req, res) => {
   }
 
   const where = {
-    isPublished: true,
+    // Drafts are listed only when an admin asks for them; for anyone else the flag does nothing.
+    ...(includeDrafts && req.user?.role === 'ADMIN' ? {} : { isPublished: true }),
     ...(category ? { category: { equals: category, mode: 'insensitive' } } : {}),
     ...(difficulty ? { difficulty } : {}),
     ...(search

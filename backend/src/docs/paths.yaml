@@ -164,6 +164,10 @@ paths:
           name: search
           schema: { type: string }
         - in: query
+          name: includeDrafts
+          description: Admin only; also list unpublished ideas. Ignored for everyone else.
+          schema: { type: boolean, default: false }
+        - in: query
           name: page
           schema: { type: integer, default: 1 }
         - in: query

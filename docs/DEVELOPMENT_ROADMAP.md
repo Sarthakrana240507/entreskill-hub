@@ -12,13 +12,13 @@ Plan for taking the existing application to production quality, using the Phase 
 | 1 | Stabilisation and dependency fixes | ✅ Done in Phase 9 (`c68698f`), except the Next 16 upgrade (N1) |
 | 2 | Authentication and security | 🟡 Mostly done; 3 items left |
 | 3 | Profile and recommendations | 🟡 Working; verification and polish left |
-| 4 | Business ideas and roadmaps | ✅ Done in Phase 10 (`HASH10`): ideas pager and the full admin idea form |
+| 4 | Business ideas and roadmaps | ✅ Done in Phase 10 (`0e7df13`): ideas pager and the full admin idea form |
 | 5 | Resources and mentorship | ✅ Delivered in `e91db1a` |
 | 6 | Admin dashboard and management | ✅ Delivered in `aa76455` (admin idea editing stays with Phase 4) |
 | 7 | UX and reliability | ✅ Delivered in `1156f7d` |
 | 8 | Testing and hardening | ✅ Delivered in `8d01290` |
 | 9 | Deployment and final release | ✅ Delivered in `c68698f`; items that need your approval are listed below |
-| 10 | Open items (added after the plan) | 🟡 F5 and N8 done in `HASH10`; the rest needs your decisions |
+| 10 | Open items (added after the plan) | 🟡 F5 and N8 done in `0e7df13`; the rest needs your decisions |
 
 ---
 
@@ -137,7 +137,7 @@ Plan for taking the existing application to production quality, using the Phase 
 
 The plan ended at Phase 9. This phase takes the leftover items that need no decision from you.
 
-- **Delivered (`HASH10`):**
+- **Delivered (`0e7df13`):**
   - **F5:** the admin idea form sets skills (with importance), interests and the roadmap steps, edits and publishes; drafts are listed for admins.
   - **N8:** Previous/Next on the public ideas list and the admin ideas list.
   - **Two regressions from the Zod 4 upgrade, found while building this (N22, N23):** signed-in users always got the personalised ranked list, and editing an idea reset its published state and deleted its skills and interests. Both fixed first in `c5cf393` and covered by tests that fail if they return.

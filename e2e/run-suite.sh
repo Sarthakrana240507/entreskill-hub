@@ -18,7 +18,7 @@ API_PORT=5099
 WEB_PORT=3099
 API_PID=""
 WEB_PID=""
-SUITES="${E2E_SUITES:-phase5-mentorship.mjs phase6-admin.mjs phase7-ux.mjs journey.mjs ux-audit.mjs}"
+SUITES="${E2E_SUITES:-phase5-mentorship.mjs phase6-admin.mjs phase7-ux.mjs journey.mjs phase10-admin-ideas.mjs ux-audit.mjs}"
 
 in_use() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 for p in "$API_PORT" "$WEB_PORT"; do

@@ -72,10 +72,10 @@ npm run dev                 # http://localhost:3000
 cd backend
 cp .env.test.example .env.test   # set TEST_DATABASE_URL to a LOCAL database whose name contains "test"
 npx prisma migrate deploy        # with DATABASE_URL set to that same database
-npm test                         # 15 suites, 356 tests; add -- --coverage for a report
+npm test                         # 16 suites, 367 tests; add -- --coverage for a report
 npm run docs:check               # every route is documented in the OpenAPI file
 
-cd ../frontend && npm test       # component and route-guard tests (Vitest)
+cd ../frontend && npm test       # component, form and route-guard tests (Vitest)
 
 cd ../e2e && npm install && npm run suite   # real-browser checks on a throw-away local database
 ```

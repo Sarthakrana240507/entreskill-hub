@@ -8,14 +8,19 @@ import { useAuth } from "@/context/AuthContext";
 import IdeaCard from "@/components/ideas/IdeaCard";
 import { Select, Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import Pager from "@/components/ui/Pager";
 import type { BusinessIdea } from "@/lib/types";
 import { PageLoading } from "@/components/ui/Loading";
+
+const PAGE_SIZE = 20;
 
 function IdeasContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
 
   const [ideas, setIdeas] = useState<BusinessIdea[]>([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [category, setCategory] = useState("");
@@ -23,11 +28,18 @@ function IdeasContent() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const latestRequest = useRef(0);
+  const appliedSearch = useRef("");
   const [recommended, setRecommended] = useState(searchParams.get("recommended") === "true");
 
   // Wait for the user to stop typing before querying.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    const t = setTimeout(() => {
+      const next = search.trim();
+      if (next === appliedSearch.current) return;
+      appliedSearch.current = next;
+      setDebouncedSearch(next);
+      setPage(1); // a changed search starts again from the first page
+    }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
@@ -37,20 +49,28 @@ function IdeasContent() {
     setIsLoading(true);
     setError("");
     try {
-      const params: Record<string, string> = { limit: "20" };
+      const params: Record<string, string> = { limit: String(PAGE_SIZE), page: String(page) };
       if (recommended && user) params.recommended = "true";
       if (category) params.category = category;
       if (difficulty) params.difficulty = difficulty;
       if (debouncedSearch) params.search = debouncedSearch;
 
       const { data } = await api.get("/ideas", { params });
-      if (requestId === latestRequest.current) setIdeas(data.data.ideas);
+      if (requestId === latestRequest.current) {
+        setIdeas(data.data.ideas);
+        setPagination({ totalPages: data.data.pagination.totalPages, total: data.data.pagination.total });
+      }
     } catch (err) {
       if (requestId === latestRequest.current) setError(apiErrorMessage(err, "Could not load business ideas."));
     } finally {
       if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [recommended, user, category, difficulty, debouncedSearch]);
+  }, [recommended, user, category, difficulty, debouncedSearch, page]);
+
+  function goToPage(next: number) {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   useEffect(() => {
     fetchIdeas();
@@ -73,7 +93,7 @@ function IdeasContent() {
             <Input aria-label="Search ideas" placeholder="Search ideas…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="min-w-[160px]">
-            <Select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <Select aria-label="Category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
               <option value="">All categories</option>
               <option value="Apparel">Apparel</option>
               <option value="Food">Food</option>
@@ -83,7 +103,7 @@ function IdeasContent() {
             </Select>
           </div>
           <div className="min-w-[160px]">
-            <Select aria-label="Difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+            <Select aria-label="Difficulty" value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setPage(1); }}>
               <option value="">Any difficulty</option>
               <option value="BEGINNER">Beginner</option>
               <option value="INTERMEDIATE">Intermediate</option>
@@ -93,7 +113,7 @@ function IdeasContent() {
           {user && (
             <Button
               variant={recommended ? "primary" : "outline"}
-              onClick={() => setRecommended((r) => !r)}
+              onClick={() => { setRecommended((r) => !r); setPage(1); }}
               type="button"
             >
               {recommended ? "Showing: For You" : "Show Matches For Me"}
@@ -120,6 +140,8 @@ function IdeasContent() {
             ))}
           </div>
         )}
+
+        <Pager page={page} totalPages={pagination.totalPages} total={pagination.total} noun="ideas" onChange={goToPage} disabled={isLoading} />
 
         {recommended && user && (
           <p className="mt-8 text-center text-xs text-ink-soft">

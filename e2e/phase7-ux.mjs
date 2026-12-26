@@ -79,7 +79,8 @@ await check("a new idea can be created and appears in the list", async () => {
   await A.getByLabel("Full description").fill("A longer description that is certainly more than fifty characters long, for validation.");
   await A.getByLabel("Min cost (₹)").fill("150000");
   await A.getByLabel("Max cost (₹)").fill("250000");
-  await A.getByRole("button", { name: "Create Idea" }).click();
+  await A.getByLabel(/Published/).check(); // new ideas are drafts unless this is ticked
+  await A.getByRole("button", { name: "Create idea" }).click();
   await visible(A.getByText("Business idea created."));
   await visible(A.getByRole("heading", { name: ideaTitle }));
 }, A);

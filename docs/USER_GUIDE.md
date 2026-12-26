@@ -6,7 +6,7 @@ For learners, mentors and admins. The live site is https://frontend-ashen-tau-12
 
 1. **Create an account.** Choose **Get Started**, enter your name, email and a password (at least 8 characters, with a capital letter and a number). New accounts are always learner accounts.
 2. **Tell us what you are good at.** On the profile page ("Tell us what you're good at") pick your skills (and how strong each is), your interests, your experience level, how many hours a week you have and your budget. You can come back and change this at any time.
-3. **Find an idea.** **Business Ideas** lists the catalogue. Filter by category or difficulty, or search. When you are signed in with a profile, ideas come with a **match score** that explains how well they fit your skills and interests. Prices are shown in Indian format.
+3. **Find an idea.** **Business Ideas** lists the catalogue, twenty ideas a page with **Previous** and **Next** below it. Filter by category or difficulty, or search. When you are signed in with a profile, ideas come with a **match score** that explains how well they fit your skills and interests. Prices are shown in Indian format.
 4. **Save ideas.** On an idea use **Save idea** (it changes to **Saved**). Saved ideas appear on your dashboard, where you can remove them.
 5. **Start the roadmap.** An idea's page shows its launch roadmap. **Start roadmap** adds it to your dashboard; **Open your roadmap** takes you there. Tick each step as you finish it; your progress percentage updates, and is kept when you sign out.
 6. **Learn.** **Resources** has approved videos, articles and checklists. **Mark complete** records one on your dashboard.
@@ -35,7 +35,7 @@ Sign in with an admin account; the header link goes to the admin area. Its secti
 | **Users** | Search and filter users; **Deactivate** or reinstate an account (you cannot deactivate yourself; a confirmation is asked first) |
 | **Mentors** | Review applications: **Approve** (grants the mentor role) or **Reject application** with a reason; suspend or **Reinstate** an approved mentor |
 | **Content** | Approve or reject resources uploaded by mentors |
-| **Business Ideas** | Create an idea and delete one (with a confirmation). The form does not yet set skills, interests or roadmap steps, or edit and publish an existing idea; those go through the API (see `docs/KNOWN_LIMITATIONS.md`) |
+| **Business Ideas** | The whole catalogue, drafts included (drafts are marked **Draft**; twenty ideas a page, with **Previous** and **Next**). **+ New Idea** opens the form: title, summary, description, category, difficulty, costs, days to launch, the **skills** the idea needs (with an importance of 1–5 each; the recommender scores ideas against them), the **interests** it appeals to, and the **launch roadmap** as an ordered list of steps (each with a phase, title, instructions and days; **Up**, **Down** and **Remove** change the order). Leave **Published** off to save a draft. **Edit** reopens an idea filled in; **Publish** and **Unpublish** change who can see it; **Delete** asks first. Removing a roadmap step also removes it from the progress of learners who had started |
 | **Reports** | Move a report to in-review, **Mark resolved** or **Dismiss report**, with a note |
 | **Feedback** | Read learner feedback, filter by rating |
 | **Audit Log** | Newest-first record of admin actions, filterable by action, type and date; names of items deleted since show as "since deleted" |

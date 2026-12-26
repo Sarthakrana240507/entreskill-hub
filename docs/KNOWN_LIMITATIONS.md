@@ -18,8 +18,6 @@ What the product does not do yet, and risks accepted at release. Each item point
 
 | Limitation | Effect | Reference |
 |---|---|---|
-| **Admin idea form is minimal** | It creates an idea (title, summary, description, category, cost, difficulty) and deletes one. It cannot set skills, interests or roadmap steps, edit an existing idea, or publish or unpublish it; those work through the API. An idea without skills cannot be scored by the recommender, and without a roadmap learners cannot start it | F5 |
-| **The public ideas list shows the first 20 ideas** | The API paginates (and is tested at its boundaries); the page has no Previous/Next control yet. The admin user list does have one | N8 |
 | **Resources are links, not uploads** | A resource is a title, a type and a URL; there is no file or image storage (the `STORAGE_PROVIDER` / Cloudinary entries in `.env.example` are placeholders and are not used) | — |
 | **No payments, chat or video calls** | A "session" is a request and a status; the mentor and learner arrange the call themselves | — |
 

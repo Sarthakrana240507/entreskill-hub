@@ -6,10 +6,10 @@ Results of the final verification (Phase 9). Every number below was produced by 
 
 | Layer | Command | Result |
 |---|---|---|
-| Backend: unit, integration, security, concurrency, pagination, data integrity, API docs | `cd backend && npm test -- --coverage` | **15 suites, 356 tests passed.** Statements 94.98 %, branches 80.86 %, functions 93.39 %, lines 96.25 % |
+| Backend: unit, integration, security, concurrency, pagination, data integrity, API docs | `cd backend && npm test -- --coverage` | **16 suites, 367 tests passed.** Statements 95.73 %, branches 81.93 %, functions 95.75 %, lines 97.08 % |
 | Backend: lint | `cd backend && npm run lint` | clean |
 | Backend: API docs match the routes | `cd backend && npm run docs:check` | 57 routes registered, 57 documented, no gaps |
-| Frontend: component and route-guard tests | `cd frontend && npm test` | **10 files, 68 tests passed** |
+| Frontend: component and route-guard tests | `cd frontend && npm test` | **12 files, 99 tests passed** |
 | Frontend: types, lint, production build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | all clean |
 | Browser (real Chrome, throw-away local database) | `cd e2e && npm run suite` | see below |
 | Dependencies | `npm audit` | backend: 0 vulnerabilities. Frontend: only `next` 14.x and the `postcss` copy inside it remain (see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)) |
@@ -27,6 +27,7 @@ Results of the final verification (Phase 9). Every number below was produced by 
 | `phase8.concurrency` (13) | Simultaneous and repeated requests: lost progress updates, double clicks, duplicate registration, refresh-token reuse, first-answer-wins, approve versus reject |
 | `phase8.pagination` (117) | Every list at its boundaries: bad and absurd `page`/`limit`, last and past-last page, every page visited once, search strings |
 | `phase8.data` (7) | Saved flags in lists, set-based roadmap recalculation for many learners, the owner foreign keys |
+| `phase10.ideaAdmin` (11) | Editing an idea changes only the fields sent (regression test for the Zod 4 defaults bug), publishing and unpublishing, admin-only draft listing, personalised ranking only on request |
 | `apiDocs` (5) | The OpenAPI file matches the registered routes, and `docs/API_REFERENCE.md` is current |
 
 Tests run only against a local database whose name contains `test` (`backend/jest.setup.js` refuses anything else). Shared server per test file avoids port collisions on macOS; the suite ran 20 times in a row without a failure after that fix.
@@ -41,6 +42,7 @@ Tests run only against a local database whose name contains `test` (`backend/jes
 | `phase6-admin.mjs` | 20 (2 not applicable to a small database) |
 | `phase7-ux.mjs` | 17 |
 | `journey.mjs` | the 15-step learner journey |
+| `phase10-admin-ideas.mjs` | 11: the admin builds, edits, publishes, unpublishes and deletes an idea in the form; the pager on the public and admin lists |
 | `ux-audit.mjs` | 62 page views (4 roles × 2 widths), zero findings required |
 
 ## Mutation checks

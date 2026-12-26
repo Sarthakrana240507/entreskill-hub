@@ -1,6 +1,6 @@
 # EntreSkill Hub — Development Roadmap
 
-Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-26 (Phase 9).
+Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-26 (Phase 10).
 
 **Rules for every phase:** modify the existing project only; keep the current design and CSS; reuse existing components; never force-push; never commit secrets; never write to the live Neon database or redeploy by hand without approval; push each phase only after lint, tests and build pass; stop and report if blocked.
 
@@ -12,12 +12,13 @@ Plan for taking the existing application to production quality, using the Phase 
 | 1 | Stabilisation and dependency fixes | ✅ Done in Phase 9 (`c68698f`), except the Next 16 upgrade (N1) |
 | 2 | Authentication and security | 🟡 Mostly done; 3 items left |
 | 3 | Profile and recommendations | 🟡 Working; verification and polish left |
-| 4 | Business ideas and roadmaps | 🟡 Working; pagination and admin idea form left |
+| 4 | Business ideas and roadmaps | ✅ Done in Phase 10 (`HASH10`): ideas pager and the full admin idea form |
 | 5 | Resources and mentorship | ✅ Delivered in `e91db1a` |
 | 6 | Admin dashboard and management | ✅ Delivered in `aa76455` (admin idea editing stays with Phase 4) |
 | 7 | UX and reliability | ✅ Delivered in `1156f7d` |
 | 8 | Testing and hardening | ✅ Delivered in `8d01290` |
 | 9 | Deployment and final release | ✅ Delivered in `c68698f`; items that need your approval are listed below |
+| 10 | Open items (added after the plan) | 🟡 F5 and N8 done in `HASH10`; the rest needs your decisions |
 
 ---
 
@@ -132,6 +133,19 @@ Plan for taking the existing application to production quality, using the Phase 
 
 ---
 
+## Phase 10 — Open items (added after the original plan) 🟡
+
+The plan ended at Phase 9. This phase takes the leftover items that need no decision from you.
+
+- **Delivered (`HASH10`):**
+  - **F5:** the admin idea form sets skills (with importance), interests and the roadmap steps, edits and publishes; drafts are listed for admins.
+  - **N8:** Previous/Next on the public ideas list and the admin ideas list.
+  - **Two regressions from the Zod 4 upgrade, found while building this (N22, N23):** signed-in users always got the personalised ranked list, and editing an idea reset its published state and deleted its skills and interests. Both fixed first in `c5cf393` and covered by tests that fail if they return.
+  - **Behaviour change to know about:** ideas created in the form are drafts until **Published** is ticked.
+- **Still open:** see "Open decisions" below (A10, F3, A9, N1, N7, N12, the stray Vercel projects).
+
+---
+
 ## Open decisions for you
 
 1. **A10:** do the Neon tables contain demo accounts? (Read-only SQL: `SELECT email, role FROM users;`) Delete any that should not exist.
@@ -139,5 +153,4 @@ Plan for taking the existing application to production quality, using the Phase 
 3. **A9:** do you want email verification and password reset? They need an email provider and its credentials.
 4. **N1:** upgrade the frontend to Next 16 and React 19 to clear the remaining advisories? It is a framework major and needs a full browser pass.
 5. **N7 and N12:** switch Render to `npm ci` and raise the per-IP rate limit (both change production settings)?
-6. **F5 and N8:** build the full admin idea form (skills, interests, roadmap steps, edit, publish) and the ideas pager? Both are visible gaps for real use.
-7. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?
+6. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?

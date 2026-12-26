@@ -8,7 +8,8 @@
     "phase6": "node phase6-admin.mjs",
     "phase7": "node phase7-ux.mjs",
     "journey": "node journey.mjs",
-    "audit": "node ux-audit.mjs"
+    "audit": "node ux-audit.mjs",
+    "phase10": "node phase10-admin-ideas.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.49.0"

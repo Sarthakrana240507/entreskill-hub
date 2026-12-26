@@ -1,12 +1,12 @@
 # EntreSkill Hub — Bug Tracker
 
-- **Updated:** 2026-12-26 (Phase 9)
+- **Updated:** 2026-12-26 (Phase 10)
 - **Severity:** Critical (security or data loss, or app unusable) · High · Medium · Low
 - **IDs:** A = auth/authz, B = backend API, D = database, F = frontend, P = deployment/CI, N = found or confirmed in the 2026-12-24 audit.
 - **Phase** refers to [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 - Original root causes and fix write-ups for fixed items are in [AUDIT_HISTORY.md](AUDIT_HISTORY.md).
 
-Totals: **68 tracked · 60 fixed · 8 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision). Phase 8 closed N4, N11, D3 and D4 and found and fixed seven more (N15–N21). Phase 9 closed N2, N3, N5, N6, N10 and B13 and narrowed N1 to the Next 16 upgrade.
+Totals: **70 tracked · 64 fixed · 6 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision). Phase 8 closed N4, N11, D3 and D4 and found and fixed seven more (N15–N21). Phase 9 closed N2, N3, N5, N6, N10 and B13 and narrowed N1 to the Next 16 upgrade. Phase 10 closed F5 and N8 and fixed two regressions from the Zod 4 upgrade (N22, N23).
 
 ---
 
@@ -39,8 +39,6 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Description and affected files | Root cause | Proposed solution | Testing requirement | Phase |
 |---|---|---|---|---|---|---|
-| **N8** | Medium | Ideas list and admin users list show only the first page (20 items); no pager. `frontend/app/ideas/page.tsx`, `frontend/app/admin/users/page.tsx` | API paginates; UI never requests page 2 | Add Previous/Next controls using the existing button styles | Seed >20 rows locally; browser check at page boundaries | 4 / 6 |
-| **F5** | Medium | Admin idea form creates ideas with no skills, interests or roadmap, so the recommender cannot score them and users cannot start them. No edit or publish toggle, and unpublished ideas are invisible in the list. `frontend/app/admin/ideas/page.tsx` | Form never wired to the full API | Add skill and interest pickers, roadmap steps, edit, publish toggle; list including drafts | API and browser: create → publish → recommended → start | 4 / 6 |
 
 ---
 
@@ -54,6 +52,10 @@ Each open issue lists description, affected files, severity, root cause, propose
 | N6 | Medium | `backend/.dockerignore` added (keeps `.env`, `node_modules`, tests out of the build; before, `COPY . .` copied the host's `node_modules` over the image's). Dockerfile moved to Node 20 Alpine with OpenSSL for Prisma, runs as the unprivileged `node` user, health check follows `PORT`, and the migrate step is documented. Reviewed and the install and boot rehearsed locally; `docker build` itself was **not** run (Docker is not installed on this machine) | `c68698f` |
 | N10 | Medium | Markdown replacements for the outdated `.docx` documents: `USER_GUIDE.md`, `API_REFERENCE.md` (generated), `DEPLOYMENT.md`, `TEST_REPORT.md`, `SECURITY_REVIEW.md`, `KNOWN_LIMITATIONS.md`; README refreshed. The `.docx` files are kept | `c68698f` |
 | B13 | Low | 16 registered routes were missing from the OpenAPI file and a few summaries were wrong (register said it accepts `role: MENTOR`). All 57 routes are documented; `npm run docs:check` and a test keep them in step | `c68698f` |
+| F5 | Medium | The admin idea form now sets everything an idea needs: skills with an importance of 1–5, interests, the launch roadmap (steps with phase, title, instructions and days; reorder and remove), and a Published switch. Ideas can be edited, published and unpublished from the list, and drafts are listed for admins (marked Draft; the API takes `includeDrafts`, admin only). New ideas are saved as drafts until Published is ticked. A failed roadmap save after the idea saved is reported, and a retry updates the idea instead of creating a second one | `HASH10` |
+| N8 | Medium | The public ideas list and the admin ideas list have Previous/Next controls (the admin users list already had one); changing a search or filter returns to page 1 | `HASH10` |
+| N22 | High | **Regression from the Zod 4 upgrade (Phase 8):** a signed-in user always received the personalised ranked idea list, because the default for `recommended` was the string `'false'` (truthy) and Zod 4 returns a default without running the transform. Found while building the admin idea form; live from `5f22fc9` until `c5cf393` | `c5cf393` |
+| N23 | High | **Regression from the Zod 4 upgrade (Phase 8):** `PATCH /ideas/:id` applied the create defaults, so naming only a title published a draft, reset `timeToLaunchDays` to 30 and deleted every skill and interest. Reachable only by admins calling the API (the admin page had no edit form). The update schema now has no defaults | `c5cf393` |
 | N15 | High | Ticking several roadmap steps at once could leave the stored progress percentage too low (lost update): each request counted only its own uncommitted change | `8d01290` |
 | N16 | Medium | Double clicks and simultaneous calls: starting a roadmap or saving an idea answered 409/404, and several answers to one question could overwrite each other. Start and save are now idempotent; the first answer is final and a second gets 409 | `8d01290` |
 | N17 | High | A very large `page` number made every list endpoint return HTTP 500. `page` is capped at 1,000,000 and body arrays at 200 entries | `8d01290` |
@@ -135,3 +137,9 @@ Every fixed item above is covered by the backend suite (351 tests after Phase 8;
 - Frontend: 68 tests, `tsc`, lint and production build clean on Next 14.2.35.
 - Browser suite on the upgraded stack: phase5 34/34, phase6 18/18 (2 not applicable), phase7 17/17, ux-audit 62 page views with no findings; journey 15/15 (three consecutive runs after fixing a race in the test itself: it read the dashboard the moment the greeting appeared, before the roadmap list had loaded).
 - Details: [TEST_REPORT.md](TEST_REPORT.md), [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+### Phase 10 evidence
+
+- Backend: 16 suites, 367 tests (11 new in `phase10.ideaAdmin`); lint clean; `docs:check` 57 of 57.
+- Frontend: 12 files, 99 tests (31 new: form logic and the form component); `tsc`, lint and build clean. Mutation checks: dropping step ids on edit fails 3 tests, forgetting the saved idea id on a partial failure fails 1.
+- Browser: new `phase10-admin-ideas.mjs` (11 checks: create a draft with skill, interest and two steps, edit, reorder, publish, unpublish, delete, and the pager on the public and admin lists); phase5 34/34, phase6 18/18, phase7 17/17 (its idea creation now ticks Published), journey 15/15, ux-audit 62 page views with no findings.

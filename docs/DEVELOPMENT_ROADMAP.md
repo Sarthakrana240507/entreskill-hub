@@ -1,6 +1,6 @@
 # EntreSkill Hub — Development Roadmap
 
-Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-24 (Phase 8).
+Plan for taking the existing application to production quality, using the Phase 0–9 structure. Updated 2026-12-26 (Phase 9).
 
 **Rules for every phase:** modify the existing project only; keep the current design and CSS; reuse existing components; never force-push; never commit secrets; never write to the live Neon database or redeploy by hand without approval; push each phase only after lint, tests and build pass; stop and report if blocked.
 
@@ -9,7 +9,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Repository audit and baseline | ✅ This commit |
-| 1 | Stabilisation and dependency fixes | 🟡 Mostly done; dependency/CI work left |
+| 1 | Stabilisation and dependency fixes | ✅ Done in Phase 9 (`c68698f`), except the Next 16 upgrade (N1) |
 | 2 | Authentication and security | 🟡 Mostly done; 3 items left |
 | 3 | Profile and recommendations | 🟡 Working; verification and polish left |
 | 4 | Business ideas and roadmaps | 🟡 Working; pagination and admin idea form left |
@@ -17,7 +17,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | 6 | Admin dashboard and management | ✅ Delivered in `aa76455` (admin idea editing stays with Phase 4) |
 | 7 | UX and reliability | ✅ Delivered in `1156f7d` |
 | 8 | Testing and hardening | ✅ Delivered in `8d01290` |
-| 9 | Deployment and final release | ⬜ Not started |
+| 9 | Deployment and final release | ✅ Delivered in `c68698f`; items that need your approval are listed below |
 
 ---
 
@@ -117,22 +117,27 @@ Plan for taking the existing application to production quality, using the Phase 
 - **Acceptance met:** all tests green; security review recorded.
 - **Not in this phase:** the dependency upgrades N1–N3 (Next, axios, backend `npm audit fix`), F3 token storage, A9 email verification, F5 and N8.
 
-## Phase 9 — Deployment and release
+## Phase 9 — Deployment and release ✅
 
-- **Left:**
-  - Smoke test the live site after each push, with approval for any write against Neon
-  - N6 `.dockerignore` and Node 20 image
-  - N7 `npm ci` on Render (**redeploys production, needs your approval**)
-  - N10 and B13 refresh documentation and the OpenAPI gap
-  - Final README, test report, security summary, known limitations
-- **Acceptance:** live frontend and API verified, CI green, documentation current.
+- **Delivered (`c68698f`):**
+  - **Dependencies:** backend `npm audit` is at 0 (N3, including `bcrypt` 6); frontend on Next 14.2.35 and a refreshed lockfile (N1 narrowed, N2).
+  - **CI:** Node 20, a type-check step and report-only audit steps (N5).
+  - **Docker:** `.dockerignore`, Node 20 Alpine image running as a non-root user, migrate step documented (N6; image not built, no Docker available).
+  - **API docs (B13):** all 57 routes documented, with `npm run docs:check` and a test so they cannot drift; `docs/API_REFERENCE.md` is generated from the OpenAPI file.
+  - **Documentation (N10):** user guide, deployment guide, test report, security review, known limitations, refreshed README.
+  - **Verification:** 356 backend tests, 68 frontend tests, five browser suites on the upgraded stack, then CI, Vercel, Render and the read-only smoke test (results in the Phase 9 report).
+- **Needs your approval, so not done:** N7 `npm ci` in `render.yaml` (redeploys production); N12 raising the rate limit on Render; A10 the read-only check for demo accounts on Neon; deleting the stray `entreskill-hub-*` Vercel projects.
+- **Needs a decision, so not done:** F3 token storage; A9 email verification; the Next 16 / React 19 upgrade (N1); F5 admin idea form and N8 ideas pager (user-visible Phase 4 gaps).
+- **Acceptance:** live frontend and API verified (read-only), CI green, documentation current.
 
 ---
 
 ## Open decisions for you
 
-1. **A10:** do the Neon tables contain demo accounts? (Read-only SQL: `SELECT email, role FROM users;`)
-2. **F3:** token storage. Move the refresh token to an httpOnly cookie (recommended), or accept the current cookies and document it?
-3. **A9:** do you want email verification? It needs an email provider and its credentials.
-4. **Zod 4 (N4):** migrate the backend, or keep Zod 3 and document the risk?
-5. **Pace:** continue straight through the phases, or pause for your review after each push? Each push to `main` redeploys the live site.
+1. **A10:** do the Neon tables contain demo accounts? (Read-only SQL: `SELECT email, role FROM users;`) Delete any that should not exist.
+2. **F3:** token storage. Move the refresh token to an httpOnly cookie plus a Content-Security-Policy (recommended), or accept the current cookies and keep it documented?
+3. **A9:** do you want email verification and password reset? They need an email provider and its credentials.
+4. **N1:** upgrade the frontend to Next 16 and React 19 to clear the remaining advisories? It is a framework major and needs a full browser pass.
+5. **N7 and N12:** switch Render to `npm ci` and raise the per-IP rate limit (both change production settings)?
+6. **F5 and N8:** build the full admin idea form (skills, interests, roadmap steps, edit, publish) and the ideas pager? Both are visible gaps for real use.
+7. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?

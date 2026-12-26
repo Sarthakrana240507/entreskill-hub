@@ -1,12 +1,12 @@
 # EntreSkill Hub — Bug Tracker
 
-- **Updated:** 2026-12-24 (Phase 8)
+- **Updated:** 2026-12-26 (Phase 9)
 - **Severity:** Critical (security or data loss, or app unusable) · High · Medium · Low
 - **IDs:** A = auth/authz, B = backend API, D = database, F = frontend, P = deployment/CI, N = found or confirmed in the 2026-12-24 audit.
 - **Phase** refers to [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 - Original root causes and fix write-ups for fixed items are in [AUDIT_HISTORY.md](AUDIT_HISTORY.md).
 
-Totals: **68 tracked · 54 fixed · 14 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision). Phase 8 closed N4, N11, D3 and D4 and found and fixed seven more (N15–N21).
+Totals: **68 tracked · 60 fixed · 8 open** (A10 among the open items needs your input; A9 and F3 are blocked on a design or credential decision). Phase 8 closed N4, N11, D3 and D4 and found and fixed seven more (N15–N21). Phase 9 closed N2, N3, N5, N6, N10 and B13 and narrowed N1 to the Next 16 upgrade.
 
 ---
 
@@ -18,13 +18,8 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Description and affected files | Root cause | Proposed solution | Testing requirement | Phase |
 |---|---|---|---|---|---|---|
-| **N1** | **Critical** | Frontend runs `next@14.2.5`, which has critical and high advisories (image optimizer, DoS, response injection). `frontend/package.json` | Version pinned exactly at an old patch | Bump to `14.2.35` (same major). Do not jump to Next 15. | `npm audit`, `tsc`, lint, build, then a browser run of the main routes | 1 |
-| **N2** | High | `axios` (frontend) high advisory, plus transitive `follow-redirects`, `nanoid`, `postcss`, `source-map-js`. `frontend/package-lock.json` | Outdated lockfile | `npm update axios` and lockfile refresh; no API change | Same as N1; login and refresh-interceptor flow in a browser | 1 |
-| **N3** | High | Backend advisories: direct `compression`, `js-yaml`, `morgan`, `swagger-jsdoc`; transitive `tar` (via `bcrypt` → `node-pre-gyp`), `cross-spawn`, `proxy-addr`, `body-parser`, `brace-expansion`, `fast-uri`. `backend/package-lock.json` | Outdated lockfile | `npm audit fix` (non-breaking only), re-run all tests. Check that `bcrypt` still installs on Render's Node. | 108 tests, lint, local boot, `/health/ready` | 1 |
-| **N5** | Medium | CI uses Node 18 (EOL); no `npm audit` step; no explicit `tsc` step. `.github/workflows/ci.yml` | Written before the stack was audited | Node 20; add `tsc --noEmit` and a non-blocking `npm audit` step; fix the port | Push to a branch and confirm CI green | 1 |
-| **N6** | Medium | `backend/Dockerfile` has no `.dockerignore`, so `node_modules` and `.env` enter the build context; base image is Node 18 (EOL); `migrate deploy` is not run. `backend/Dockerfile` | Missing file | Add `.dockerignore` (`node_modules`, `.env*`, `coverage`); move to `node:20-alpine`; document the migrate step | `docker build` if Docker is available; otherwise review only (state that) | 9 |
+| **N1** | **High** | Frontend is on `next@14.2.35`, the last 14.x release. `npm audit` still lists advisories (and the `postcss` copy bundled in Next) whose fix exists only in Next 16, which needs React 19. The app does not use most of the affected features (Image Optimizer remote patterns, rewrites, Server Actions, middleware, i18n, CSP nonces, custom WebSocket servers) and runs on Vercel, but the Server Components request-handling advisories are general. `frontend/package.json` | Whole 14.x line is affected | Plan a separate, tested upgrade to Next 16 and React 19 (a framework major, so it needs your go-ahead and a browser pass of every page). Until then the risk is documented in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) | `npm audit`, `tsc`, lint, tests, build, full browser suite | 9+ |
 | **N7** | Low | `render.yaml` build uses `npm install` rather than `npm ci`, so installs are not reproducible. `render.yaml` | Blueprint default | Use `npm ci`. **Changing it redeploys production, so it needs your approval.** | Render build log | 9 |
-| **N10** | Medium | The 10 `.docx` documents (PRD, SRS, API, guides) predate the fixes and say port 5000 and other outdated things. `docs/*.docx` | Not updated with the code | Add Markdown equivalents for what changed (API reference, deployment, testing); leave the `.docx` files in place | Link and command check | 9 |
 | **N12** | Medium | The API allows 200 requests per IP per 15 minutes (`RATE_LIMIT_MAX`). People on a shared network (a campus or classroom) share that budget, and normal browsing of the app can use it up (found when a 3-user browser run on one IP hit HTTP 429). `backend/src/config/env.js`, `rateLimiter.js` | One global per-IP limit sized for single users | Raise the default (for example 600), keep it env-tunable, keep the stricter login and register limits; the header badge already polls only every 5 minutes. Changing the value on Render needs your approval. | Rate-limit test; load a page sequence and count requests | 9 |
 | **A10** | **Needs your input** | The seed script once created demo accounts (admin, mentor, user) all with password `Password1`. The script no longer does this in production, but the Neon database may still contain them. | Earlier seed behaviour | **You** run `SELECT email, role FROM users;` in the Neon console and tell me the result. If they exist, deactivate them or change their passwords. I will not touch the live database without approval. | Confirm no known-password admin exists | 2 |
 
@@ -39,7 +34,6 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Description and affected files | Root cause | Proposed solution | Testing requirement | Phase |
 |---|---|---|---|---|---|---|
-| **B13** | Low | Swagger `paths.yaml` documents fewer paths than the 53 route handlers. `backend/src/docs/paths.yaml` | Docs lag routes | Script that diffs registered routes against documented paths; fill the gaps | The diff script reports 0 gaps | 9 |
 
 ### Frontend
 
@@ -54,6 +48,12 @@ Each open issue lists description, affected files, severity, root cause, propose
 
 | ID | Sev | Issue | Fixed in |
 |---|---|---|---|
+| N2 | High | Frontend `axios` and transitive `follow-redirects`, `nanoid`, `source-map-js` advisories. Lockfile refreshed; `npm audit` now lists only Next and its bundled `postcss` (see N1) | `c68698f` |
+| N3 | High | Backend advisories (`compression`, `js-yaml`, `morgan`, `swagger-jsdoc`, `body-parser`, `qs`, `proxy-addr`, `cross-spawn`, `brace-expansion`, `fast-uri`, `tar`). `npm audit fix` plus `bcrypt` 5 → 6 (which drops the vulnerable install-time `tar`/`node-pre-gyp` chain; same API, existing password hashes still verify). `npm audit` reports 0 vulnerabilities and all tests pass | `c68698f` |
+| N5 | Medium | CI moved to Node 20; added a frontend type-check step (after the build, which generates `next-env.d.ts`) and report-only `npm audit` steps in both jobs | `c68698f` |
+| N6 | Medium | `backend/.dockerignore` added (keeps `.env`, `node_modules`, tests out of the build; before, `COPY . .` copied the host's `node_modules` over the image's). Dockerfile moved to Node 20 Alpine with OpenSSL for Prisma, runs as the unprivileged `node` user, health check follows `PORT`, and the migrate step is documented. Reviewed and the install and boot rehearsed locally; `docker build` itself was **not** run (Docker is not installed on this machine) | `c68698f` |
+| N10 | Medium | Markdown replacements for the outdated `.docx` documents: `USER_GUIDE.md`, `API_REFERENCE.md` (generated), `DEPLOYMENT.md`, `TEST_REPORT.md`, `SECURITY_REVIEW.md`, `KNOWN_LIMITATIONS.md`; README refreshed. The `.docx` files are kept | `c68698f` |
+| B13 | Low | 16 registered routes were missing from the OpenAPI file and a few summaries were wrong (register said it accepts `role: MENTOR`). All 57 routes are documented; `npm run docs:check` and a test keep them in step | `c68698f` |
 | N15 | High | Ticking several roadmap steps at once could leave the stored progress percentage too low (lost update): each request counted only its own uncommitted change | `8d01290` |
 | N16 | Medium | Double clicks and simultaneous calls: starting a roadmap or saving an idea answered 409/404, and several answers to one question could overwrite each other. Start and save are now idempotent; the first answer is final and a second gets 409 | `8d01290` |
 | N17 | High | A very large `page` number made every list endpoint return HTTP 500. `page` is capped at 1,000,000 and body arrays at 200 entries | `8d01290` |
@@ -128,3 +128,10 @@ Every fixed item above is covered by the backend suite (351 tests after Phase 8;
 - Mutation checks: for the security, route-guard and recalculation tests, a protection was removed on purpose and the matching test was confirmed to fail, then restored.
 - Query review: no per-row query loops on read paths. On 400,000 audit rows the first audit-log page took 24 ms before the new sort indexes and 0.02 ms after; the same for feedback, reports and users.
 - Details of the security work: [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+
+### Phase 9 evidence
+
+- Backend: 15 suites, 356 tests pass (coverage 94.98 % statements, 80.86 % branches); `npm audit`: 0 vulnerabilities; lint clean; `npm run docs:check`: 57 of 57 routes documented.
+- Frontend: 68 tests, `tsc`, lint and production build clean on Next 14.2.35.
+- Browser suite on the upgraded stack: phase5 34/34, phase6 18/18 (2 not applicable), phase7 17/17, ux-audit 62 page views with no findings; journey 15/15 (three consecutive runs after fixing a race in the test itself: it read the dashboard the moment the greeting appeared, before the roadmap list had loaded).
+- Details: [TEST_REPORT.md](TEST_REPORT.md), [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

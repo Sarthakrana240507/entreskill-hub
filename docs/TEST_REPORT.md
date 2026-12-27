@@ -6,7 +6,7 @@ Results of the final verification (Phase 9). Every number below was produced by 
 
 | Layer | Command | Result |
 |---|---|---|
-| Backend: unit, integration, security, concurrency, pagination, data integrity, API docs | `cd backend && npm test -- --coverage` | **16 suites, 367 tests passed.** Statements 95.73 %, branches 81.93 %, functions 95.75 %, lines 97.08 % |
+| Backend: unit, integration, security, concurrency, pagination, data integrity, API docs | `cd backend && npm test -- --coverage` | **17 suites, 370 tests passed.** Statements 95.73 %, branches 82.09 %, functions 95.75 %, lines 97.08 % |
 | Backend: lint | `cd backend && npm run lint` | clean |
 | Backend: API docs match the routes | `cd backend && npm run docs:check` | 57 routes registered, 57 documented, no gaps |
 | Frontend: component and route-guard tests | `cd frontend && npm test` | **12 files, 99 tests passed** |
@@ -28,6 +28,7 @@ Results of the final verification (Phase 9). Every number below was produced by 
 | `phase8.pagination` (117) | Every list at its boundaries: bad and absurd `page`/`limit`, last and past-last page, every page visited once, search strings |
 | `phase8.data` (7) | Saved flags in lists, set-based roadmap recalculation for many learners, the owner foreign keys |
 | `phase10.ideaAdmin` (11) | Editing an idea changes only the fields sent (regression test for the Zod 4 defaults bug), publishing and unpublishing, admin-only draft listing, personalised ranking only on request |
+| `phase10.config` (3) | The per-IP rate limit default (600) and that the environment variable still overrides it |
 | `apiDocs` (5) | The OpenAPI file matches the registered routes, and `docs/API_REFERENCE.md` is current |
 
 Tests run only against a local database whose name contains `test` (`backend/jest.setup.js` refuses anything else). Shared server per test file avoids port collisions on macOS; the suite ran 20 times in a row without a failure after that fix.

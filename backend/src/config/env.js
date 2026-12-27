@@ -40,7 +40,8 @@ const config = {
 
   rateLimit: {
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
-    max: parseInt(process.env.RATE_LIMIT_MAX || '200', 10),
+    // Per IP. A school or office shares one address, so this is sized for a whole room browsing at once.
+    max: parseInt(process.env.RATE_LIMIT_MAX || '600', 10),
     // Failed login attempts allowed per IP per 15 min (successful logins don't count).
     loginMax: parseInt(process.env.AUTH_LOGIN_MAX || '10', 10),
     // Account creations allowed per IP per hour.

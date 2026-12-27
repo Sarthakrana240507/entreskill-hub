@@ -43,7 +43,7 @@ No way was found for one user to read, change or delete another user's data, to 
 2. **Registration reveals whether an email exists** (409 on a duplicate). Accepted for usability; the register limiter slows enumeration.
 3. **Rate limiters are in memory.** Limits reset on restart and are per instance. Fine for one Render instance; a shared store (Redis) would be needed to scale out.
 4. **No email verification (A9)**, so an account can be created with an address the person does not own.
-5. **Shared-network budget (N12).** 200 requests per 15 minutes per IP can be used up by a classroom; changing it on Render needs your approval.
+5. **Shared-network budget (N12).** The per-IP limit is 600 requests per 15 minutes (it was 200, which a classroom could use up). It is still per IP, so a very large shared network can reach it; `RATE_LIMIT_MAX` tunes it.
 
 ## How to repeat this
 

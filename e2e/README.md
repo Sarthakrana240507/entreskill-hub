@@ -16,7 +16,7 @@ E2E_SUITES="journey.mjs ux-audit.mjs" npm run suite   # only some (space separat
 
 `run-suite.sh` creates a local database `entreskill_e2e_<pid>`, applies the migrations, seeds it, starts the
 backend on :5099 (with `RATE_LIMIT_MAX=100000`, because three simulated people share one IP and the default
-is 200 requests per 15 minutes) and the production build of the frontend on :3099, runs the suites, then
+is 600 requests per 15 minutes) and the production build of the frontend on :3099, runs the suites, then
 stops those two servers and drops the database. It never reads `backend/.env`, so it cannot reach Neon.
 It needs a local PostgreSQL (`createdb` / `dropdb` / `psql` on the path) and refuses to start if the ports are busy.
 

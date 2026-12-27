@@ -67,7 +67,7 @@ EntreSkillHub/
 | `authenticate` | Verifies the JWT, then loads `role` and `isActive` from the DB on every request (forged claims, deleted and deactivated users are rejected immediately) |
 | `attachUserIfPresent` | Same, but optional, for public routes with role-aware output |
 | `requireRole(...)` | Checks the DB-loaded role against `USER` / `MENTOR` / `ADMIN` |
-| Rate limits | Global 200 per 15 min; failed logins 10 per 15 min; registrations 20 per hour (all env-configurable) |
+| Rate limits | Global 600 per 15 min; failed logins 10 per 15 min; registrations 20 per hour (all env-configurable) |
 | Role changes | Mentor approval sets `MENTOR`; rejection sets `USER`; `ADMIN` is never altered. Registration always creates `USER`. |
 
 ### API surface (53 handlers under `/api/v1`)

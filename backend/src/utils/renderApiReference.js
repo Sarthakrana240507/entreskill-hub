@@ -34,7 +34,7 @@ function renderApiReference(spec) {
     '- **Success:** `{ "success": true, "data": { ... } }`. **Failure:** `{ "success": false, "error": { "code", "message", "details?" } }` with `VALIDATION_ERROR` (422), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409) or `RATE_LIMITED` (429).',
     '- **Authentication:** `Authorization: Bearer <access token>` (valid 15 minutes). Obtain a pair from `POST /auth/login` or `/auth/register`; renew with `POST /auth/refresh` (the refresh token is single use and rotates; reusing an old one is refused). Role and active status are re-read from the database on every request.',
     '- **Pagination:** list endpoints take `page` (1 to 1,000,000, default 1) and `limit` (1 to 100; defaults vary) and return `pagination: { page, limit, total, totalPages }`. Order is stable (newest first, then id).',
-    '- **Rate limits (per IP):** 200 requests / 15 min overall, 10 failed logins / 15 min, 20 registrations / hour (`429`).',
+    '- **Rate limits (per IP):** 600 requests / 15 min overall, 10 failed logins / 15 min, 20 registrations / hour (`429`).',
     '- **Request bodies:** JSON, at most 1 MB. Unknown fields are ignored; fields the server owns (`role`, `status`, `userId`, ...) cannot be set by the client.',
     '',
     'The "Access" column says who may call the route: **Public** (no token needed), **Signed in**, or the role named in the summary (checked by the server).',

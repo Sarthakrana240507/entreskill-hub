@@ -127,7 +127,7 @@ Plan for taking the existing application to production quality, using the Phase 
   - **API docs (B13):** all 57 routes documented, with `npm run docs:check` and a test so they cannot drift; `docs/API_REFERENCE.md` is generated from the OpenAPI file.
   - **Documentation (N10):** user guide, deployment guide, test report, security review, known limitations, refreshed README.
   - **Verification:** 356 backend tests, 68 frontend tests, five browser suites on the upgraded stack, then CI, Vercel, Render and the read-only smoke test (results in the Phase 9 report).
-- **Needs your approval, so not done:** N7 `npm ci` in `render.yaml` (redeploys production); N12 raising the rate limit on Render; A10 the read-only check for demo accounts on Neon; deleting the stray `entreskill-hub-*` Vercel projects.
+- **Needed your approval (N7 and N12 were done afterwards, in Phase 10):** N7 `npm ci` in `render.yaml` (redeploys production); N12 raising the rate limit on Render; A10 the read-only check for demo accounts on Neon; deleting the stray `entreskill-hub-*` Vercel projects.
 - **Needs a decision, so not done:** F3 token storage; A9 email verification; the Next 16 / React 19 upgrade (N1); F5 admin idea form and N8 ideas pager (user-visible Phase 4 gaps).
 - **Acceptance:** live frontend and API verified (read-only), CI green, documentation current.
 
@@ -141,9 +141,10 @@ The plan ended at Phase 9. This phase takes the leftover items that need no deci
   - **F5:** the admin idea form sets skills (with importance), interests and the roadmap steps, edits and publishes; drafts are listed for admins.
   - **N8:** Previous/Next on the public ideas list and the admin ideas list.
   - **Two regressions from the Zod 4 upgrade, found while building this (N22, N23):** signed-in users always got the personalised ranked list, and editing an idea reset its published state and deleted its skills and interests. Both fixed first in `c5cf393` and covered by tests that fail if they return.
+  - **N7 and N12 (approved by you):** Render builds with `npm ci`; the per-IP rate limit default is 600 per 15 minutes.
   - **Content-Security-Policy** on every frontend page (F3, partly): checked in the browser suite, which fails on any CSP error, plus a check that a script cannot call another site.
   - **Behaviour change to know about:** ideas created in the form are drafts until **Published** is ticked.
-- **Still open:** see "Open decisions" below (A10, F3, A9, N1, N7, N12, the stray Vercel projects).
+- **Still open:** see "Open decisions" below (A10, F3, A9, N1, the stray Vercel projects).
 
 ---
 
@@ -153,5 +154,4 @@ The plan ended at Phase 9. This phase takes the leftover items that need no deci
 2. **F3:** token storage. The Content-Security-Policy half is done. For the httpOnly cookie half, do you want the API and the site brought onto one domain (a Vercel rewrite or a custom domain) so the cookie works in every browser, or accept the current cookies and keep it documented?
 3. **A9:** do you want email verification and password reset? They need an email provider and its credentials.
 4. **N1:** upgrade the frontend to Next 16 and React 19 to clear the remaining advisories? It is a framework major and needs a full browser pass.
-5. **N7 and N12:** switch Render to `npm ci` and raise the per-IP rate limit (both change production settings)?
-6. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?
+5. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?

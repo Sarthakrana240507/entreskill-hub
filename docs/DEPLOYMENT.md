@@ -3,7 +3,7 @@
 | Part | Where | How it deploys |
 |---|---|---|
 | Frontend | Vercel project `frontend` (Root Directory `frontend`) | Automatic on every push to `main` |
-| Backend API | Render web service `entreskill-hub-api` (`render.yaml`) | Automatic on every push to `main`; the build runs `prisma generate` and `prisma migrate deploy` |
+| Backend API | Render web service `entreskill-hub-api` (`render.yaml`) | Automatic on every push to `main`; the build runs `npm ci`, `prisma generate` and `prisma migrate deploy` |
 | Database | Neon PostgreSQL | Schema changes arrive only through Prisma migrations |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) | Backend: lint, migrate, seed, tests with coverage. Frontend: lint, tests, build, type check. Both on Node 20, plus a report-only `npm audit` |
 
@@ -55,6 +55,6 @@ The image is Node 20 on Alpine, runs as the unprivileged `node` user and has a h
 ## Troubleshooting
 
 - **Browser shows a network or CORS error:** `CORS_ORIGIN` on the backend must equal the frontend origin exactly (scheme and host, no trailing slash).
-- **HTTP 429 for ordinary use:** the limit is per IP, so one classroom or office network shares it. Raise `RATE_LIMIT_MAX` on the backend.
+- **HTTP 429 for ordinary use:** the limit (600 requests per 15 minutes by default) is per IP, so one large classroom or office network shares it. Raise `RATE_LIMIT_MAX` on the backend. If it is set in the Render dashboard, that value wins over the default.
 - **Everyone is signed out after a deploy:** `JWT_*_SECRET` changed. Keep them stable.
 - **Migration fails on deploy:** read the Render build log; the previous version keeps running.

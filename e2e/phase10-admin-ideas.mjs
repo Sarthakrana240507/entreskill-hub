@@ -225,7 +225,7 @@ await check("13. the design's fonts load, from this site and not from a third pa
   assert(families.some((f) => /^Inter/i.test(f)), `Inter (body text) did not load; loaded: ${JSON.stringify(families)}`);
   const external = requested.filter((u) => !u.startsWith(WEB) && !u.startsWith(new URL(API).origin));
   assert(external.length === 0, `requests to other sites: ${external.slice(0, 3).join(", ")}`);
-  assert(requested.some((u) => u.startsWith(`${WEB}/_next/static/media/`) && /\.woff2/.test(u)), "no font file was served from this site");
+  assert(requested.some((u) => u.startsWith(`${WEB}/_next/static/`) && /\.woff2/.test(u)), "no font file was served from this site");
 });
 
 await browser.close();

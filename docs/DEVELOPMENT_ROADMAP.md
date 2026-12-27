@@ -141,6 +141,7 @@ The plan ended at Phase 9. This phase takes the leftover items that need no deci
   - **F5:** the admin idea form sets skills (with importance), interests and the roadmap steps, edits and publishes; drafts are listed for admins.
   - **N8:** Previous/Next on the public ideas list and the admin ideas list.
   - **Two regressions from the Zod 4 upgrade, found while building this (N22, N23):** signed-in users always got the personalised ranked list, and editing an idea reset its published state and deleted its skills and interests. Both fixed first in `c5cf393` and covered by tests that fail if they return.
+  - **Content-Security-Policy** on every frontend page (F3, partly): checked in the browser suite, which fails on any CSP error, plus a check that a script cannot call another site.
   - **Behaviour change to know about:** ideas created in the form are drafts until **Published** is ticked.
 - **Still open:** see "Open decisions" below (A10, F3, A9, N1, N7, N12, the stray Vercel projects).
 
@@ -149,7 +150,7 @@ The plan ended at Phase 9. This phase takes the leftover items that need no deci
 ## Open decisions for you
 
 1. **A10:** do the Neon tables contain demo accounts? (Read-only SQL: `SELECT email, role FROM users;`) Delete any that should not exist.
-2. **F3:** token storage. Move the refresh token to an httpOnly cookie plus a Content-Security-Policy (recommended), or accept the current cookies and keep it documented?
+2. **F3:** token storage. The Content-Security-Policy half is done. For the httpOnly cookie half, do you want the API and the site brought onto one domain (a Vercel rewrite or a custom domain) so the cookie works in every browser, or accept the current cookies and keep it documented?
 3. **A9:** do you want email verification and password reset? They need an email provider and its credentials.
 4. **N1:** upgrade the frontend to Next 16 and React 19 to clear the remaining advisories? It is a framework major and needs a full browser pass.
 5. **N7 and N12:** switch Render to `npm ci` and raise the per-IP rate limit (both change production settings)?

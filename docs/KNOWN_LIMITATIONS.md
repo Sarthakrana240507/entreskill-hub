@@ -6,7 +6,7 @@ What the product does not do yet, and risks accepted at release. Each item point
 
 | Limitation | Effect | Reference |
 |---|---|---|
-| **Tokens are kept in browser cookies that JavaScript can read** | A cross-site-scripting bug would expose a signed-in session. The app has no `dangerouslySetInnerHTML`, React escapes user text and the API sends `helmet` headers, but the frontend sets no Content-Security-Policy. The recommended fix is an httpOnly refresh cookie plus a CSP, which needs a design decision | F3 |
+| **Tokens are kept in browser cookies that JavaScript can read** | A cross-site-scripting bug would expose a signed-in session. The app has no `dangerouslySetInnerHTML`, React escapes user text and the API sends `helmet` headers, and since Phase 10 the frontend sends a Content-Security-Policy (scripts only from this site; requests only to this site and the API; no framing). That limits what an injected script could do but does not hide the cookies. The fuller fix is an httpOnly refresh cookie, which needs the API and the site on the same domain to work for every browser, so it needs a design decision | F3 |
 | **No email verification, no password reset by email** | Anyone can register with an address they do not own, and a forgotten password cannot be recovered by the user. Needs an email provider and credentials | A9 |
 | **Registering reveals whether an email is already used** | Accepted for usability; the register limiter (20 per IP per hour) slows enumeration | — |
 | **Rate limits live in the server's memory** | They reset when the server restarts and are per instance (fine for the single Render instance; scaling out needs a shared store) | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |

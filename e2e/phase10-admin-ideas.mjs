@@ -198,6 +198,21 @@ await check("11. deleting an idea (after the confirmation) removes it from the a
   assert((await adminList(renamed)).length === 0, "the idea still exists");
 });
 
+console.log("\nContent-Security-Policy");
+await check("12. pages carry a CSP, the API still works under it, and a script cannot send data to another site", async () => {
+  const res = await visitor.goto(`${WEB}/ideas`);
+  const csp = res.headers()["content-security-policy"] || "";
+  assert(/default-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp), "the policy is missing or too loose");
+  assert(csp.includes(`connect-src 'self' ${new URL(API).origin}`), "connect-src is not limited to this site and the API");
+  // The page itself can call the API (the list rendered) ...
+  await visitor.locator("a[href^='/ideas/']").first().waitFor();
+  // ... but a script running in it cannot call anywhere else. (Chrome logs the refusal as a console error; that one is expected.)
+  const before = consoleErrors.length;
+  const outcome = await visitor.evaluate(() => fetch("http://127.0.0.1:9/steal").then(() => "sent", (e) => `blocked: ${e.name}`));
+  assert(outcome.startsWith("blocked"), `a request to another site was allowed (${outcome})`);
+  consoleErrors.splice(before).forEach((e) => assert(/Content Security Policy|Refused to connect/i.test(e), `unexpected console error: ${e}`));
+});
+
 await browser.close();
 
 const failed = results.filter((r) => !r.ok);

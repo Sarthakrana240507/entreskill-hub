@@ -42,7 +42,7 @@ Tests run only against a local database whose name contains `test` (`backend/jes
 | `phase6-admin.mjs` | 20 (2 not applicable to a small database) |
 | `phase7-ux.mjs` | 17 |
 | `journey.mjs` | the 15-step learner journey |
-| `phase10-admin-ideas.mjs` | 11: the admin builds, edits, publishes, unpublishes and deletes an idea in the form; the pager on the public and admin lists |
+| `phase10-admin-ideas.mjs` | 12: the admin builds, edits, publishes, unpublishes and deletes an idea in the form; the pager on the public and admin lists; the Content-Security-Policy is sent and blocks a request to another site |
 | `ux-audit.mjs` | 62 page views (4 roles × 2 widths), zero findings required |
 
 ## Mutation checks

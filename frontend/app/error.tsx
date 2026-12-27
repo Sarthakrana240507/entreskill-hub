@@ -14,6 +14,8 @@ export default function GlobalRouteError({ error, reset }: { error: Error & { di
       <p className="mx-auto mt-2 max-w-md text-ink-soft">An unexpected error occurred while showing this page. You can try again, or head back to the homepage.</p>
       <div className="mt-6 flex justify-center gap-3">
         <Button onClick={reset}>Try again</Button>
+        {/* A full page load on purpose: it throws away whatever broken client state caused the error. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="inline-flex items-center rounded-lg border border-paper-line px-4 py-2 text-sm font-medium text-ink hover:bg-paper-line/40">Go home</a>
       </div>
     </div>

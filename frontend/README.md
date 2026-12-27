@@ -1,6 +1,6 @@
 # EntreSkill Hub — Frontend
 
-Next.js 14 (App Router) application for EntreSkill Hub.
+Next.js 16 (App Router) application for EntreSkill Hub.
 
 ## Setup
 

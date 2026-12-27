@@ -10,7 +10,7 @@ What the product does not do yet, and risks accepted at release. Each item point
 | **No email verification, no password reset by email** | Anyone can register with an address they do not own, and a forgotten password cannot be recovered by the user. Needs an email provider and credentials | A9 |
 | **Registering reveals whether an email is already used** | Accepted for usability; the register limiter (20 per IP per hour) slows enumeration | — |
 | **Rate limits live in the server's memory** | They reset when the server restarts and are per instance (fine for the single Render instance; scaling out needs a shared store) | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |
-| **Next.js advisories with no fix inside 14.x** | `next@14.2.35` is the last 14.x release. `npm audit` still lists advisories whose fix is in Next 16 (a major upgrade needing React 19). Those concern features this app does not use (the Image Optimizer with remote patterns, rewrites, Server Actions, middleware, i18n, CSP nonces, custom WebSocket servers), and Vercel hosts it, but the Server Components request-handling advisories are general. Upgrading is a planned, separately tested change | N1 |
+| **Dev-tool advisories** | `npm audit` (without `--omit=dev`) lists advisories in the frontend's test tools (vitest, vite, jsdom, esbuild). They run on developer machines and in CI only and are never shipped to users; fixing them is a separate major upgrade of those tools | N1 |
 | **A10 not confirmed** | The deployed Neon database may still contain the demo accounts (password `Password1`) from an early seed. Someone with database access must check with `SELECT email, role FROM users;` and delete any that should not exist | A10 |
 
 ## Features

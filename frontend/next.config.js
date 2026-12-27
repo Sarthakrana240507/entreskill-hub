@@ -16,12 +16,12 @@ const api = apiOrigin();
 // another site, cannot send data to any server except this site and the API, and the page cannot be framed.
 // Next.js writes small inline scripts and styles, so 'unsafe-inline' is still needed for them (a nonce-based policy
 // would force every page to render on demand). 'unsafe-eval' is only for the development server's hot reload.
-// The Google Fonts stylesheet and font files are the only third-party resources the app loads.
+// Nothing is loaded from a third party: the fonts are served from this site (see app/layout.tsx).
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProduction ? '' : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   `connect-src 'self' ${api}`,
   "object-src 'none'",

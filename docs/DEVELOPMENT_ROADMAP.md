@@ -9,7 +9,7 @@ Plan for taking the existing application to production quality, using the Phase 
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Repository audit and baseline | ✅ This commit |
-| 1 | Stabilisation and dependency fixes | ✅ Done in Phase 9 (`c68698f`), except the Next 16 upgrade (N1) |
+| 1 | Stabilisation and dependency fixes | ✅ Done in Phase 9 (`c68698f`), (including the Next 16 upgrade, done in Phase 10) |
 | 2 | Authentication and security | 🟡 Mostly done; 3 items left |
 | 3 | Profile and recommendations | 🟡 Working; verification and polish left |
 | 4 | Business ideas and roadmaps | ✅ Done in Phase 10 (`0e7df13`): ideas pager and the full admin idea form |
@@ -141,10 +141,12 @@ The plan ended at Phase 9. This phase takes the leftover items that need no deci
   - **F5:** the admin idea form sets skills (with importance), interests and the roadmap steps, edits and publishes; drafts are listed for admins.
   - **N8:** Previous/Next on the public ideas list and the admin ideas list.
   - **Two regressions from the Zod 4 upgrade, found while building this (N22, N23):** signed-in users always got the personalised ranked list, and editing an idea reset its published state and deleted its skills and interests. Both fixed first in `c5cf393` and covered by tests that fail if they return.
+  - **N1:** frontend on Next 16.5.3 (React 18 kept), 0 production vulnerabilities; linting moved to ESLint 9 because Next 16 removed `next lint`.
+  - **N24, a bug found by that upgrade:** the design's fonts had never loaded on the live site (a misplaced `@import` that browsers ignore). They now load from the site itself, so the live typography changes to the intended one.
   - **N7 and N12 (approved by you):** Render builds with `npm ci`; the per-IP rate limit default is 600 per 15 minutes.
   - **Content-Security-Policy** on every frontend page (F3, partly): checked in the browser suite, which fails on any CSP error, plus a check that a script cannot call another site.
   - **Behaviour change to know about:** ideas created in the form are drafts until **Published** is ticked.
-- **Still open:** see "Open decisions" below (A10, F3, A9, N1, the stray Vercel projects).
+- **Still open:** see "Open decisions" below (A10, F3, A9, the stray Vercel projects).
 
 ---
 
@@ -153,5 +155,4 @@ The plan ended at Phase 9. This phase takes the leftover items that need no deci
 1. **A10:** do the Neon tables contain demo accounts? (Read-only SQL: `SELECT email, role FROM users;`) Delete any that should not exist.
 2. **F3:** token storage. The Content-Security-Policy half is done. For the httpOnly cookie half, do you want the API and the site brought onto one domain (a Vercel rewrite or a custom domain) so the cookie works in every browser, or accept the current cookies and keep it documented?
 3. **A9:** do you want email verification and password reset? They need an email provider and its credentials.
-4. **N1:** upgrade the frontend to Next 16 and React 19 to clear the remaining advisories? It is a framework major and needs a full browser pass.
-5. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?
+4. **Stray Vercel projects:** delete the seven unused `entreskill-hub-*` projects?

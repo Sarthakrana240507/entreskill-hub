@@ -213,6 +213,21 @@ await check("12. pages carry a CSP, the API still works under it, and a script c
   consoleErrors.splice(before).forEach((e) => assert(/Content Security Policy|Refused to connect/i.test(e), `unexpected console error: ${e}`));
 });
 
+await check("13. the design's fonts load, from this site and not from a third party", async () => {
+  const requested = [];
+  visitor.on("request", (r) => requested.push(r.url()));
+  await visitor.goto(`${WEB}/`, { waitUntil: "networkidle" });
+  const families = await visitor.evaluate(async () => {
+    await document.fonts.ready;
+    return [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/["']/g, "")))];
+  });
+  assert(families.some((f) => /Fraunces/i.test(f)), `Fraunces (headings) did not load; loaded: ${JSON.stringify(families)}`);
+  assert(families.some((f) => /^Inter/i.test(f)), `Inter (body text) did not load; loaded: ${JSON.stringify(families)}`);
+  const external = requested.filter((u) => !u.startsWith(WEB) && !u.startsWith(new URL(API).origin));
+  assert(external.length === 0, `requests to other sites: ${external.slice(0, 3).join(", ")}`);
+  assert(requested.some((u) => u.startsWith(`${WEB}/_next/static/media/`) && /\.woff2/.test(u)), "no font file was served from this site");
+});
+
 await browser.close();
 
 const failed = results.filter((r) => !r.ok);

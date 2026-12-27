@@ -134,6 +134,8 @@ export default function MentorDashboardPage() {
   const pastSessions = data?.sessions.filter((s) => s.status === "COMPLETED" || s.status === "CANCELLED") ?? [];
 
   const sessionCard = (s: MentorshipSession) => {
+    // Reading the clock while rendering is intended: whether the session has started decides which buttons show.
+    // eslint-disable-next-line react-hooks/purity
     const started = new Date(s.scheduledAt).getTime() <= Date.now();
     return (
       <Card key={s.id}>

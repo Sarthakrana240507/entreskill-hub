@@ -26,9 +26,9 @@ const config: Config = {
         cream: "#FAF6ED",
       },
       fontFamily: {
-        display: ["Fraunces", "Georgia", "serif"],
-        body: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+        display: ["var(--font-fraunces)", "Fraunces", "Georgia", "serif"],
+        body: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        mono: ["var(--font-jetbrains)", "JetBrains Mono", "ui-monospace", "monospace"],
       },
       backgroundImage: {
         "ledger-lines":

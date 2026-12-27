@@ -5,7 +5,7 @@ Describes the system as it is at commit `6e54f81` (2026-12-24), verified against
 ## 1. System overview
 
 ```
-Browser ── HTTPS ──▶ Vercel: Next.js 14 (App Router, client-rendered pages)
+Browser ── HTTPS ──▶ Vercel: Next.js 16 (App Router, client-rendered pages)
    │                       https://frontend-ashen-tau-12.vercel.app
    │ Axios, JWT bearer header
    ▼

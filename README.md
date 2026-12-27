@@ -26,7 +26,7 @@ Both parts redeploy automatically on every push to `main`:
 ```
 EntreSkillHub/
 ├── backend/              Express.js REST API (Node 20, Prisma, PostgreSQL)
-├── frontend/             Next.js 14 application (React, Tailwind CSS)
+├── frontend/             Next.js 16 application (React 18, Tailwind CSS)
 ├── docs/                 Engineering docs (Markdown) and the original project documents (see below)
 ├── e2e/                  Real-browser end-to-end suite (local database only)
 ├── render.yaml           One-click Render deployment blueprint (backend + DB)
@@ -124,7 +124,7 @@ These `.docx` files in `docs/` were written before the later fixes, so treat the
 
 ## Technology Stack
 
-- **Frontend:** Next.js 14 (App Router), React 18, Tailwind CSS, Axios
+- **Frontend:** Next.js 16 (App Router), React 18, Tailwind CSS, Axios
 - **Backend:** Node.js 20, Express.js 4, Zod 4 validation, JWT auth, Winston logging
 - **Database:** PostgreSQL, accessed via Prisma ORM
 - **Testing:** Jest, Supertest (backend), Vitest and Testing Library (frontend), Playwright-driven Chrome (browser suite)

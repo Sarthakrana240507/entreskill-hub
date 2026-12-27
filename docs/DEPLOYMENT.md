@@ -13,7 +13,7 @@
 
 Backend (Render environment): `NODE_ENV=production`, `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (each at least 32 random characters, different from each other), `CORS_ORIGIN` (the frontend URL; comma-separate several), optional `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`, `AUTH_LOGIN_MAX`, `AUTH_REGISTER_MAX`, `TRUST_PROXY` (default 1 behind Render), `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY`, `ENABLE_API_DOCS` (Swagger is off in production unless `true`). See `backend/.env.example`.
 
-Frontend (Vercel project settings): `NEXT_PUBLIC_API_URL` = the backend URL ending in `/api/v1`. It is baked in at build time, so changing it needs a redeploy.
+Frontend (Vercel project settings): needs Node 20.9 or newer (Next 16). The build downloads the three fonts from Google once, then serves them from the site. `NEXT_PUBLIC_API_URL` = the backend URL ending in `/api/v1`. It is baked in at build time, so changing it needs a redeploy.
 
 ## First-time setup
 
